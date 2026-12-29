@@ -11,85 +11,96 @@
     font-family: system-ui, Arial, sans-serif;
     background: #0b1424;
     color: #fff;
-    padding: 12px;
+    padding: 8px;
     min-height: 100vh;
   }
   .wrap { max-width: 900px; margin: 0 auto; }
 
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
-  .stat { background: #16233d; border-radius: 12px; padding: 10px 4px; text-align: center; }
-  .stat small { display: block; color: #9db0d0; font-size: 12px; margin-bottom: 4px; }
-  .stat b { font-size: 17px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+  .stat { background: #16233d; border-radius: 12px; padding: 8px 2px; text-align: center; }
+  .stat small { display: block; color: #9db0d0; font-size: 11px; margin-bottom: 3px; min-height: 26px; }
+  .stat b { font-size: 16px; }
   .win-amt { color: #5ee0a0; }
 
-  .main { display: grid; grid-template-columns: 1fr; gap: 12px; }
-  @media (min-width: 620px) { .main { grid-template-columns: 0.9fr 1.4fr; } }
-
-  .panel { background: #101b30; border-radius: 14px; padding: 10px; }
+  .main { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; align-items: start; }
+  .panel { background: #101b30; border-radius: 14px; padding: 8px; }
 
   .ball {
-    width: 110px; height: 110px; border-radius: 50%;
-    margin: 6px auto 10px;
+    width: 90px; height: 90px; border-radius: 50%;
+    margin: 4px auto 8px;
     display: flex; align-items: center; justify-content: center;
     background: radial-gradient(circle at 35% 30%, #ffe27a, #f0a500);
-    color: #1a1200; font-size: 34px; font-weight: 800;
+    color: #1a1200; font-size: 26px; font-weight: 800;
     box-shadow: 0 0 18px rgba(240, 165, 0, .35);
   }
-  .recent { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .recent { display: flex; justify-content: center; gap: 5px; margin-bottom: 8px; flex-wrap: wrap; }
   .mini {
-    width: 38px; height: 38px; border-radius: 50%;
+    width: 32px; height: 32px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    font-size: 12px; font-weight: 700; color: #fff;
+    font-size: 10px; font-weight: 700; color: #fff;
   }
 
-  .board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+  .board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
   .hd {
-    text-align: center; font-weight: 800; font-size: 12px;
-    padding: 4px 0; border-radius: 6px; color: #fff;
+    text-align: center; font-weight: 800; font-size: 11px;
+    padding: 3px 0; border-radius: 5px; color: #fff;
   }
   .cell {
-    text-align: center; font-size: 12px; padding: 4px 0; border-radius: 5px;
+    text-align: center; font-size: 11px; padding: 3px 0; border-radius: 4px;
     background: #1a2844; color: #c7d3ea;
   }
   .cell.on { background: #2fa866; color: #fff; font-weight: 700; }
 
-  .row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .field { margin-bottom: 8px; }
+  .field label { display: block; font-size: 12px; color: #9db0d0; margin-bottom: 4px; }
+  .field input { width: 100%; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   input {
-    flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #2a3b5f;
-    background: #0b1424; color: #fff; font-size: 15px;
+    flex: 1 1 90px; min-width: 0; padding: 9px; border-radius: 10px;
+    border: 1px solid #2a3b5f; background: #0b1424; color: #fff; font-size: 15px;
   }
   input:disabled { opacity: .5; }
   button {
-    padding: 10px 14px; border: none; border-radius: 10px;
+    padding: 9px 12px; border: none; border-radius: 10px;
     background: #2fa866; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+    white-space: nowrap; flex: 1 1 auto;
   }
   button.alt { background: #2a3b5f; }
   button:disabled { opacity: .45; cursor: default; }
 
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; min-height: 30px; align-items: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; min-height: 26px; align-items: center; }
   .chip {
-    background: #1f2f50; border-radius: 20px; padding: 5px 10px;
-    font-size: 13px; display: flex; align-items: center; gap: 6px;
+    background: #1f2f50; border-radius: 20px; padding: 4px 8px;
+    font-size: 12px; display: flex; align-items: center; gap: 5px;
   }
-  .chip button { background: none; color: #ff7b7b; padding: 0 2px; font-size: 14px; }
-  .muted { color: #9db0d0; font-size: 13px; }
+  .chip button { background: none; color: #ff7b7b; padding: 0 2px; font-size: 13px; flex: none; }
+  .muted { color: #9db0d0; font-size: 12px; }
 
-  .msg { text-align: center; font-size: 15px; font-weight: 700; min-height: 22px; margin-top: 8px; }
+  .msg { text-align: center; font-size: 14px; font-weight: 700; min-height: 20px; margin-bottom: 6px; }
   .msg.win { color: #5ee0a0; }
   .msg.err { color: #ff7b7b; }
 
-  .cards { display: grid; gap: 10px; margin-top: 8px; }
-  .card { background: #16233d; border-radius: 12px; padding: 8px; }
-  .card-head { display: flex; justify-content: space-between; font-size: 13px; color: #9db0d0; margin-bottom: 6px; }
+  .cards { display: grid; gap: 8px; }
+  .card { background: #16233d; border-radius: 12px; padding: 6px; }
+  .card-head { display: flex; justify-content: space-between; font-size: 11px; color: #9db0d0; margin-bottom: 4px; }
   .card-head .lines { color: #fff; font-weight: 700; }
-  .card-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .card-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
   .cc {
-    height: 40px; border-radius: 8px; background: #1f2f50;
+    height: 34px; border-radius: 6px; background: #1f2f50;
     display: flex; align-items: center; justify-content: center;
-    font-size: 14px; font-weight: 600;
+    font-size: 13px; font-weight: 600;
   }
   .cc.on { background: #2fa866; color: #fff; }
-  .cc.free { font-size: 11px; }
+  .cc.free { font-size: 10px; }
+
+  @media (min-width: 620px) {
+    body { padding: 12px; }
+    .ball { width: 110px; height: 110px; font-size: 34px; }
+    .mini { width: 38px; height: 38px; font-size: 12px; }
+    .hd, .cell { font-size: 12px; }
+    .cell { padding: 4px 0; }
+    .cc { height: 40px; font-size: 14px; }
+  }
 </style>
 </head>
 <body>
@@ -110,8 +121,12 @@
     </div>
 
     <div class="panel">
+      <div class="field">
+        <label for="betAmt">ውርርድ (ቢያንስ 10 ብር)</label>
+        <input id="betAmt" type="number" min="10" step="1" value="10">
+      </div>
       <div class="row">
-        <input id="cardNo" type="number" min="1" max="400" placeholder="ካርድ ቁጥር (1 እስከ 400)">
+        <input id="cardNo" type="number" min="1" max="400" placeholder="ካርድ ቁጥር (1–400)">
         <button id="addBtn">ካርድ ጨምር</button>
       </div>
       <div class="chips" id="chips"></div>
@@ -129,12 +144,13 @@
 <script>
 const LETTERS = ['B', 'I', 'N', 'G', 'O'];
 const COLORS = { B: '#e63946', I: '#1d7fd8', N: '#8e44ad', G: '#e09f3e', O: '#2a9d8f' };
-const BET = 10;
+const MIN_BET = 10;
 const MAX_CARDS = 4;
 const WIN_LINES = 2;
 const PRIZE_RATE = 0.8;
 const CALL_MS = 3000;
 
+let bet = MIN_BET;
 let players = 0;
 let cards = [];
 let pool = [];
@@ -207,10 +223,24 @@ function msg(text, cls = '') {
   m.className = 'msg ' + cls;
 }
 
+function readBet() {
+  const v = parseFloat($('betAmt').value);
+  bet = isNaN(v) ? 0 : v;
+  return bet;
+}
+
+function betOk() {
+  if (!(bet >= MIN_BET)) {
+    msg(`ውርርዱ ቢያንስ ${MIN_BET} ብር መሆን አለበት`, 'err');
+    return false;
+  }
+  return true;
+}
+
 function renderStats() {
   $('players').textContent = players;
-  $('bet').textContent = (cards.length * BET).toFixed(2);
-  $('win').textContent = (players * BET * PRIZE_RATE).toFixed(2);
+  $('bet').textContent = (cards.length * bet).toFixed(2);
+  $('win').textContent = (players * bet * PRIZE_RATE).toFixed(2);
   $('calledCount').textContent = called.length;
 }
 
@@ -262,7 +292,7 @@ function renderCards() {
 
     const head = document.createElement('div');
     head.className = 'card-head';
-    head.innerHTML = `<span>#${card.no}</span><span>${BET.toFixed(2)} ብር</span><span class="lines">${Math.min(countLines(card), WIN_LINES)} / ${WIN_LINES}</span>`;
+    head.innerHTML = `<span>#${card.no}</span><span>${bet.toFixed(2)} ብር</span><span class="lines">${Math.min(countLines(card), WIN_LINES)} / ${WIN_LINES}</span>`;
 
     const g = document.createElement('div');
     g.className = 'card-grid';
@@ -321,6 +351,7 @@ function renderControls() {
   startBtn.disabled = over;
   $('addBtn').disabled = started;
   $('cardNo').disabled = started;
+  $('betAmt').disabled = started;
 }
 
 function renderAll() {
@@ -335,9 +366,10 @@ function renderAll() {
 
 function addCard() {
   if (started) return msg('ጨዋታው ተጀምሯል፤ አዲስ ካርድ መጨመር አይቻልም', 'err');
+  if (!betOk()) return;
   const no = parseInt($('cardNo').value, 10);
   if (!no || no < 1 || no > 400) return msg('ቁጥሩ ከ1 እስከ 400 መሆን አለበት', 'err');
-  if (cards.some(c => c.no === no)) return msg('ይህ ካርድ already ተመርጧል', 'err');
+  if (cards.some(c => c.no === no)) return msg('ይህ ካርድ ቀድሞ ተመርጧል', 'err');
   if (cards.length >= MAX_CARDS) return msg(`ከ${MAX_CARDS} በላይ ካርድ መምረጥ አይቻልም`, 'err');
   cards.push(makeCard(no));
   $('cardNo').value = '';
@@ -378,7 +410,7 @@ function callNext() {
   renderAll();
   if (winner) {
     endRound();
-    const prize = (players * BET * PRIZE_RATE).toFixed(2);
+    const prize = (players * bet * PRIZE_RATE).toFixed(2);
     msg(`🎉 አሸንፈዋል! ካርድ #${winner.no} — ሽልማት ${prize} ብር`, 'win');
   }
 }
@@ -386,7 +418,8 @@ function callNext() {
 function toggleStart() {
   if (over) return;
   if (!started) {
-    if (cards.length === 0) return msg(`ቢያንስ 1 ካርድ ይምረጡ (ዝቅተኛ ውርርድ ${BET} ብር)`, 'err');
+    if (cards.length === 0) return msg('ቢያንስ 1 ካርድ ይምረጡ', 'err');
+    if (!betOk()) return;
     started = true;
     running = true;
     msg('');
@@ -419,9 +452,11 @@ $('addBtn').onclick = addCard;
 $('startBtn').onclick = toggleStart;
 $('newBtn').onclick = newRound;
 $('cardNo').addEventListener('keydown', e => { if (e.key === 'Enter') addCard(); });
+$('betAmt').addEventListener('input', () => { readBet(); renderAll(); });
 
 players = 30 + Math.floor(Math.random() * 90);
 pool = newPool();
+readBet();
 renderAll();
 </script>
 </body>
