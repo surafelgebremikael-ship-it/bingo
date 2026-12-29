@@ -1,0 +1,52 @@
+﻿<!DOCTYPE html>
+<html lang="am"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;background:#0f1b2d;color:#fff;font-family:sans-serif;text-align:center}
+#pick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:10px}
+#pick button{padding:12px 0;background:#1f3150;color:#fff;border:0;border-radius:8px;font-size:16px}
+#pick button.sel{background:#d81f3c}
+#go{margin:10px;padding:14px 30px;font-size:18px;background:#d81f3c;color:#fff;border:0;border-radius:10px}
+#go:disabled{background:#555}
+#ball{width:90px;height:90px;line-height:90px;margin:12px auto;border-radius:50%;background:#fbc02d;color:#000;font-size:30px;font-weight:bold}
+table{margin:10px auto;border-spacing:5px}
+th{background:#d81f3c;border-radius:6px;padding:8px 0;width:56px}
+td{background:#1f3150;border-radius:8px;height:52px;width:56px;font-size:18px}
+td.m{background:#2e9b57}
+#win{font-size:22px;color:#fbc02d;margin:10px}
+</style></head><body>
+<div id="s1"><h3>ካርድ ምረጥ (1 - 400)</h3><div id="pick"></div>
+<button id="go" disabled>ካርድ ይምረጡ</button></div>
+<div id="s2" hidden><div id="ball"></div><div id="info"></div>
+<table id="card"></table><div id="win"></div></div>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;if(tg){tg.ready();tg.expand();}
+const L="BINGO";let card=0,cols=[],calls=[],balls=[],timer=null;
+function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeCard(n){const r=rng(n*7919+13);const out=[];
+for(let c=0;c<5;c++){const a=[];for(let i=1;i<=15;i++)a.push(c*15+i);
+for(let i=14;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+out.push(a.slice(0,5))}return out}
+const label=n=>L[Math.floor((n-1)/15)]+n;
+const marked=(r,c)=>(r==2&&c==2)||calls.includes(cols[c][r]);
+const LN=[];
+for(let i=0;i<5;i++){LN.push([0,1,2,3,4].map(k=>[i,k]));LN.push([0,1,2,3,4].map(k=>[k,i]));}
+LN.push([0,1,2,3,4].map(k=>[k,k]));LN.push([0,1,2,3,4].map(k=>[k,4-k]));
+const lines=()=>LN.filter(l=>l.every(([r,c])=>marked(r,c))).length;
+for(let n=1;n<=400;n++){const b=document.createElement('button');b.textContent=n;
+b.onclick=()=>{card=n;[...pick.children].forEach(x=>x.className='');b.className='sel';
+go.disabled=false;go.textContent='ጀምር: ካርድ '+n};pick.appendChild(b)}
+go.onclick=()=>{cols=makeCard(card);
+balls=[...Array(75)].map((_,i)=>i+1).sort(()=>Math.random()-.5);
+calls=[];s1.hidden=true;s2.hidden=false;draw();timer=setInterval(next,3000)};
+function next(){calls.push(balls.pop());draw();
+if(lines()>=2){clearInterval(timer);win.textContent='🏆 ቢንጎ! አሸንፈዋል'}}
+function draw(){
+ball.textContent=calls.length?label(calls[calls.length-1]):'...';
+info.textContent='የተጠሩ: '+calls.length+'   መስመር: '+lines()+'/2   ካርድ '+card;
+let h='<tr>'+[...L].map(x=>'<th>'+x+'</th>').join('')+'</tr>';
+for(let r=0;r<5;r++){h+='<tr>';for(let c=0;c<5;c++){
+h+='<td class="'+(marked(r,c)?'m':'')+'">'+((r==2&&c==2)?'⭐':cols[c][r])+'</td>'}h+='</tr>'}
+card_=document.getElementById('card');card_.innerHTML=h}
+</script></body></html>
