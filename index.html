@@ -21,6 +21,27 @@
   }
   .hidden { display: none !important; }
 
+  .win-box {
+    flex: none; background: #101b30; border-radius: 12px;
+    padding: 6px; margin-bottom: 6px;
+  }
+  .win-name { text-align: center; font-size: 14px; font-weight: 800; color: #ffd34d; margin-bottom: 4px; }
+  .wgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+  .wgrid .hd { font-size: 10px; padding: 1px 0; }
+  .wc {
+    height: 18px; border-radius: 3px; background: #1f2f50; color: #c7d3ea;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 600;
+  }
+  .wc.free { font-size: 8px; }
+  .wc.dim { opacity: .12; }
+  .wc.blink { background: #2fa866; color: #fff; animation: blink .6s linear infinite; }
+  @keyframes blink {
+    0% { background: #2fa866; color: #fff; }
+    50% { background: #ffd34d; color: #1a1200; }
+    100% { background: #2fa866; color: #fff; }
+  }
+
   .stats { display: flex; gap: 5px; margin-bottom: 6px; flex: none; }
   .stat {
     flex: 1; background: #16233d; border-radius: 10px;
@@ -158,6 +179,11 @@
 <body>
 <div class="wrap">
 
+  <div class="win-box hidden" id="winBox">
+    <div class="win-name" id="winName"></div>
+    <div class="wgrid" id="winGrid"></div>
+  </div>
+
   <div class="stats">
     <div class="stat"><small>ተጫዋቾች</small><b id="playersCnt">0</b></div>
     <div class="stat" id="betStat"><small>የእርስዎ ውርርድ</small><b id="yourBet">0.00</b></div>
@@ -207,6 +233,8 @@ const RESULT_MS = 6000;
 const MIN_START_BOTS = 15;
 const START_BOTS_RANGE = 11;
 const MAX_PLAYERS = 80;
+const DESIGNATED_CHANCE = 0.5;
+const BOT_NAMES = ['abel', 'sara', 'dawit', 'hana', 'yonas', 'meron', 'biruk', 'selam', 'kaleb', 'tsion', 'henok', 'bethel', 'samuel', 'ruth', 'eyob', 'lidya', 'natnael', 'elias', 'hermon', 'mahi'];
 
 let phase = 'lobby';
 let balance = START_BALANCE;
@@ -217,6 +245,7 @@ let callTimer = null;
 let resetTimer = null;
 let cards = [];
 let bots = [];
+let designated = null;
 let pool = [];
 let called = [];
 let lastDelta = 0;
@@ -227,6 +256,12 @@ const $ = id => document.getElementById(id);
 
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
+
+const me = (() => {
+  const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  if (!u) return 'እርስዎ';
+  return u.username ? '@' + u.username : (u.first_name || 'እርስዎ');
+})();
 
 function letterOf(n) { return LETTERS[Math.floor((n - 1) / 15)]; }
 
@@ -280,6 +315,22 @@ function countLines(card) {
   return n;
 }
 
+function winningCells(card) {
+  const m = card.marked;
+  const s = new Set();
+  const addLine = cells => {
+    if (cells.every(([r, c]) => m[r][c])) cells.forEach(([r, c]) => s.add(r * 5 + c));
+  };
+  const idx = [0, 1, 2, 3, 4];
+  for (let i = 0; i < 5; i++) {
+    addLine(idx.map(c => [i, c]));
+    addLine(idx.map(r => [r, i]));
+  }
+  addLine(idx.map(i => [i, i]));
+  addLine(idx.map(i => [i, 4 - i]));
+  return s;
+}
+
 function botTaken() {
   const s = new Set();
   bots.forEach(p => p.cards.forEach(c => s.add(c.no)));
@@ -296,6 +347,11 @@ function allCards() {
   return cards.concat(...bots.map(p => p.cards));
 }
 
+function randomBotName() {
+  const base = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+  return '@' + base + '_' + (10 + Math.floor(Math.random() * 90));
+}
+
 function addBot() {
   const taken = allTaken();
   const free = [];
@@ -308,7 +364,7 @@ function addBot() {
     mine.push(makeCard(free[idx]));
     free.splice(idx, 1);
   }
-  bots.push({ cards: mine });
+  bots.push({ name: randomBotName(), cards: mine });
 }
 
 function playersCount() {
@@ -513,6 +569,39 @@ function renderCardList() {
   });
 }
 
+function showWinner(w) {
+  const box = $('winBox');
+  if (!w) {
+    box.classList.add('hidden');
+    return;
+  }
+  box.classList.remove('hidden');
+  $('winName').textContent = (w.isUser ? '🎉 ' : '🏆 ') + w.name + ' — ካርድ #' + w.card.no;
+  const g = $('winGrid');
+  g.innerHTML = '';
+  LETTERS.forEach(L => {
+    const h = document.createElement('div');
+    h.className = 'hd';
+    h.style.background = COLORS[L];
+    h.textContent = L;
+    g.appendChild(h);
+  });
+  const lineCells = winningCells(w.card);
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      const v = w.card.grid[r][c];
+      const d = document.createElement('div');
+      let cls = 'wc';
+      if (v === 0) { cls += ' free'; d.textContent = 'FREE'; }
+      else d.textContent = v;
+      if (lineCells.has(r * 5 + c)) cls += ' blink';
+      else cls += ' dim';
+      d.className = cls;
+      g.appendChild(d);
+    }
+  }
+}
+
 function renderGame() {
   renderBall();
   renderRecent();
@@ -566,9 +655,11 @@ function startLobby() {
   phase = 'lobby';
   cards = [];
   bots = [];
+  designated = null;
   called = [];
   pool = newPool();
   gamePlayers = 0;
+  showWinner(null);
   const initial = MIN_START_BOTS + Math.floor(Math.random() * START_BOTS_RANGE);
   for (let k = 0; k < initial; k++) addBot();
   lobbyLeft = LOBBY_SECONDS;
@@ -591,10 +682,31 @@ function lobbyTick() {
   renderAll();
 }
 
+// በ50% እድል ከሌሎቹ ተጫዋቾች አንዱ በዘፈቀደ ይመረጣል፤ ካርዱ እንዲያሸንፍ
+// ቁጥሮቹ በመጀመሪያዎቹ ጥሪዎች ውስጥ ይገባሉ
+function pickDesignated() {
+  if (bots.length === 0 || Math.random() >= DESIGNATED_CHANCE) return null;
+  const p = bots[Math.floor(Math.random() * bots.length)];
+  const card = p.cards[Math.floor(Math.random() * p.cards.length)];
+  rigPool(card);
+  return { card, name: p.name, isUser: false };
+}
+
+function rigPool(card) {
+  const nums = [...card.grid[0], ...card.grid[4]];
+  pool = pool.filter(n => !nums.includes(n));
+  nums.forEach(n => {
+    const k = Math.floor(Math.random() * 40);
+    const idx = Math.max(0, pool.length - k);
+    pool.splice(idx, 0, n);
+  });
+}
+
 function startGame() {
   clearInterval(lobbyTimer);
   phase = 'playing';
   gamePlayers = playersCount();
+  designated = pickDesignated();
   balance -= stake();
   lastDelta = 0;
   msg('');
@@ -619,32 +731,38 @@ function callNext() {
     }
   });
 
-  const userWin = cards.find(c => countLines(c) >= WIN_LINES);
-  let botWin = null;
-  if (!userWin) {
-    for (const p of bots) {
-      const w = p.cards.find(c => countLines(c) >= WIN_LINES);
-      if (w) { botWin = w; break; }
+  let w = null;
+  if (designated) {
+    if (countLines(designated.card) >= WIN_LINES) w = designated;
+  } else {
+    const uc = cards.find(c => countLines(c) >= WIN_LINES);
+    if (uc) {
+      w = { card: uc, name: me, isUser: true };
+    } else {
+      for (const p of bots) {
+        const bc = p.cards.find(c => countLines(c) >= WIN_LINES);
+        if (bc) { w = { card: bc, name: p.name, isUser: false }; break; }
+      }
     }
   }
 
   renderAll();
-  if (userWin) endGame({ user: userWin });
-  else if (botWin) endGame({ bot: botWin });
+  if (w) endGame(w);
 }
 
-function endGame(result) {
+function endGame(w) {
   clearInterval(callTimer);
   const paid = stake();
   let prize = 0;
-  if (result && result.user) prize = gamePlayers * bet * PRIZE_RATE;
+  if (w && w.isUser) prize = gamePlayers * bet * PRIZE_RATE;
   balance += prize;
   lastDelta = prize - paid;
   phase = 'over';
-  if (result && result.user) {
-    msg(`🎉 አሸንፈዋል! ካርድ #${result.user.no} — ሽልማት ${prize.toFixed(2)} ብር`, 'win');
-  } else if (result && result.bot) {
-    msg(`ሌላ ተጫዋች አሸንፏል (ካርድ #${result.bot.no})`, 'err');
+  showWinner(w);
+  if (w && w.isUser) {
+    msg(`🎉 አሸንፈዋል! ካርድ #${w.card.no} — ሽልማት ${prize.toFixed(2)} ብር`, 'win');
+  } else if (w) {
+    msg(`🏆 ${w.name} አሸንፏል (ካርድ #${w.card.no})`, 'err');
   } else {
     msg('ሁሉም ቁጥሮች ተጠርተዋል፤ አሸናፊ የለም', 'err');
   }
