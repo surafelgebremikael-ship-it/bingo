@@ -11,10 +11,11 @@
     font-family: system-ui, Arial, sans-serif;
     background: #0b1424;
     color: #fff;
-    padding: 8px;
+    padding: 8px 8px 96px;
     min-height: 100vh;
   }
   .wrap { max-width: 900px; margin: 0 auto; }
+  .hidden { display: none !important; }
 
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
   .stat { background: #16233d; border-radius: 12px; padding: 8px 2px; text-align: center; }
@@ -22,9 +23,35 @@
   .stat b { font-size: 16px; }
   .win-amt { color: #5ee0a0; }
 
-  .main { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; align-items: start; }
-  .panel { background: #101b30; border-radius: 14px; padding: 8px; }
+  .panel { background: #101b30; border-radius: 14px; padding: 8px; margin-bottom: 8px; }
 
+  .countdown { text-align: center; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .countdown span { color: #ffd34d; font-size: 18px; }
+  .bar { height: 6px; border-radius: 4px; background: #1a2844; overflow: hidden; margin-bottom: 10px; }
+  .bar-fill { height: 100%; background: #2fa866; transition: width 1s linear; }
+
+  .row { display: flex; gap: 6px; margin-bottom: 8px; }
+  input {
+    flex: 1; min-width: 0; padding: 9px; border-radius: 10px;
+    border: 1px solid #2a3b5f; background: #0b1424; color: #fff; font-size: 15px;
+  }
+  input:disabled { opacity: .5; }
+  button {
+    padding: 9px 12px; border: none; border-radius: 10px;
+    background: #2fa866; color: #fff; font-size: 14px; font-weight: 700;
+    cursor: pointer; white-space: nowrap;
+  }
+  button:disabled { opacity: .4; cursor: default; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; min-height: 26px; align-items: center; }
+  .chip {
+    background: #1f2f50; border-radius: 20px; padding: 4px 8px;
+    font-size: 12px; display: flex; align-items: center; gap: 5px;
+  }
+  .chip button { background: none; color: #ff7b7b; padding: 0 2px; font-size: 13px; }
+  .muted { color: #9db0d0; font-size: 12px; }
+
+  .main { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; align-items: start; }
   .ball {
     width: 90px; height: 90px; border-radius: 50%;
     margin: 4px auto 8px;
@@ -39,7 +66,6 @@
     display: flex; align-items: center; justify-content: center;
     font-size: 10px; font-weight: 700; color: #fff;
   }
-
   .board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
   .hd {
     text-align: center; font-weight: 800; font-size: 11px;
@@ -50,35 +76,6 @@
     background: #1a2844; color: #c7d3ea;
   }
   .cell.on { background: #2fa866; color: #fff; font-weight: 700; }
-
-  .field { margin-bottom: 8px; }
-  .field label { display: block; font-size: 12px; color: #9db0d0; margin-bottom: 4px; }
-  .field input { width: 100%; }
-  .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-  input {
-    flex: 1 1 90px; min-width: 0; padding: 9px; border-radius: 10px;
-    border: 1px solid #2a3b5f; background: #0b1424; color: #fff; font-size: 15px;
-  }
-  input:disabled { opacity: .5; }
-  button {
-    padding: 9px 12px; border: none; border-radius: 10px;
-    background: #2fa866; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
-    white-space: nowrap; flex: 1 1 auto;
-  }
-  button.alt { background: #2a3b5f; }
-  button:disabled { opacity: .45; cursor: default; }
-
-  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; min-height: 26px; align-items: center; }
-  .chip {
-    background: #1f2f50; border-radius: 20px; padding: 4px 8px;
-    font-size: 12px; display: flex; align-items: center; gap: 5px;
-  }
-  .chip button { background: none; color: #ff7b7b; padding: 0 2px; font-size: 13px; flex: none; }
-  .muted { color: #9db0d0; font-size: 12px; }
-
-  .msg { text-align: center; font-size: 14px; font-weight: 700; min-height: 20px; margin-bottom: 6px; }
-  .msg.win { color: #5ee0a0; }
-  .msg.err { color: #ff7b7b; }
 
   .cards { display: grid; gap: 8px; }
   .card { background: #16233d; border-radius: 12px; padding: 6px; }
@@ -93,12 +90,35 @@
   .cc.on { background: #2fa866; color: #fff; }
   .cc.free { font-size: 10px; }
 
+  .msg { text-align: center; font-size: 14px; font-weight: 700; min-height: 20px; margin-bottom: 8px; }
+  .msg.win { color: #5ee0a0; }
+  .msg.err { color: #ff7b7b; }
+
+  .balance { background: #16233d; border-radius: 12px; padding: 8px; text-align: center; margin-bottom: 8px; }
+  .balance small { display: block; color: #9db0d0; font-size: 12px; }
+  .balance b { font-size: 20px; }
+  .delta { font-size: 12px; min-height: 16px; margin-top: 2px; }
+  .delta.lose { color: #ff7b7b; }
+  .delta.win-amt { color: #5ee0a0; }
+
+  .bet-bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: #0f1a2e; border-top: 1px solid #22335a;
+    padding: 10px 8px;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+  }
+  .bet-bar small { color: #9db0d0; font-size: 13px; }
+  .bet-val { min-width: 90px; text-align: center; font-size: 20px; font-weight: 800; }
+  .step {
+    width: 56px; height: 46px; padding: 0; font-size: 26px;
+    border-radius: 12px; background: #2a3b5f;
+  }
+  .step.plus { background: #2fa866; }
+
   @media (min-width: 620px) {
-    body { padding: 12px; }
     .ball { width: 110px; height: 110px; font-size: 34px; }
     .mini { width: 38px; height: 38px; font-size: 12px; }
     .hd, .cell { font-size: 12px; }
-    .cell { padding: 4px 0; }
     .cc { height: 40px; font-size: 14px; }
   }
 </style>
@@ -107,58 +127,76 @@
 <div class="wrap">
 
   <div class="stats">
-    <div class="stat"><small>ተጫዋቾች</small><b id="players">0</b></div>
-    <div class="stat"><small>የእርስዎ ውርርድ</small><b id="bet">0</b></div>
-    <div class="stat"><small>ሊያሸንፉ የሚችሉት</small><b id="win" class="win-amt">0</b></div>
-    <div class="stat"><small>የተጠሩ</small><b id="calledCount">0</b></div>
+    <div class="stat"><small>ተጫዋቾች</small><b id="playersCnt">0</b></div>
+    <div class="stat"><small>የእርስዎ ውርርድ</small><b id="yourBet">0.00</b></div>
+    <div class="stat"><small>ሊያሸንፉ የሚችሉት</small><b id="winAmt" class="win-amt">0.00</b></div>
+    <div class="stat"><small>የተጠሩ</small><b id="calledCnt">0</b></div>
   </div>
 
-  <div class="main">
+  <div id="lobbyView" class="panel">
+    <div class="countdown" id="countdown"></div>
+    <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+    <div class="row">
+      <input id="cardNo" type="number" min="1" max="400" placeholder="ካርድ ቁጥር (1–400)">
+      <button id="addBtn">ካርድ ጨምር</button>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div id="gameView" class="main hidden">
     <div class="panel">
       <div class="ball" id="ball">--</div>
       <div class="recent" id="recent"></div>
       <div class="board" id="board"></div>
     </div>
-
     <div class="panel">
-      <div class="field">
-        <label for="betAmt">ውርርድ (ቢያንስ 10 ብር)</label>
-        <input id="betAmt" type="number" min="10" step="1" value="10">
-      </div>
-      <div class="row">
-        <input id="cardNo" type="number" min="1" max="400" placeholder="ካርድ ቁጥር (1–400)">
-        <button id="addBtn">ካርድ ጨምር</button>
-      </div>
-      <div class="chips" id="chips"></div>
-      <div class="row">
-        <button id="startBtn">ጨዋታ ጀምር</button>
-        <button id="newBtn" class="alt">አዲስ ዙር</button>
-      </div>
-      <div class="msg" id="msg"></div>
-      <div class="cards" id="cards"></div>
+      <div class="cards" id="cardList"></div>
     </div>
   </div>
 
+  <div class="msg" id="msgBox"></div>
+
+  <div class="balance">
+    <small>ቀሪ ሂሳብ (ኔት ባላንስ)</small>
+    <b id="balanceVal">0.00</b>
+    <div class="delta" id="delta"></div>
+  </div>
+
+</div>
+
+<div class="bet-bar">
+  <small>ውርርድ</small>
+  <button class="step" id="minus">−</button>
+  <div class="bet-val" id="betVal">10 ብር</div>
+  <button class="step plus" id="plus">+</button>
 </div>
 
 <script>
 const LETTERS = ['B', 'I', 'N', 'G', 'O'];
 const COLORS = { B: '#e63946', I: '#1d7fd8', N: '#8e44ad', G: '#e09f3e', O: '#2a9d8f' };
 const MIN_BET = 10;
+const BET_STEP = 10;
+const MAX_BET = 500;
+const START_BALANCE = 1000;
 const MAX_CARDS = 4;
 const WIN_LINES = 2;
 const PRIZE_RATE = 0.8;
+const LOBBY_SECONDS = 20;
 const CALL_MS = 3000;
+const RESULT_MS = 6000;
 
+let phase = 'lobby';
+let balance = START_BALANCE;
 let bet = MIN_BET;
 let players = 0;
+let lobbyLeft = LOBBY_SECONDS;
+let lobbyTimer = null;
+let callTimer = null;
+let resetTimer = null;
 let cards = [];
 let pool = [];
 let called = [];
-let started = false;
-let running = false;
-let over = false;
-let timer = null;
+let lastDelta = 0;
 
 const $ = id => document.getElementById(id);
 
@@ -217,31 +255,60 @@ function countLines(card) {
   return n;
 }
 
+function prizeAmount() { return players * bet * PRIZE_RATE; }
+
 function msg(text, cls = '') {
-  const m = $('msg');
+  const m = $('msgBox');
   m.textContent = text;
   m.className = 'msg ' + cls;
 }
 
-function readBet() {
-  const v = parseFloat($('betAmt').value);
-  bet = isNaN(v) ? 0 : v;
-  return bet;
-}
-
-function betOk() {
-  if (!(bet >= MIN_BET)) {
-    msg(`ውርርዱ ቢያንስ ${MIN_BET} ብር መሆን አለበት`, 'err');
-    return false;
-  }
-  return true;
-}
-
 function renderStats() {
-  $('players').textContent = players;
-  $('bet').textContent = (cards.length * bet).toFixed(2);
-  $('win').textContent = (players * bet * PRIZE_RATE).toFixed(2);
-  $('calledCount').textContent = called.length;
+  $('playersCnt').textContent = players;
+  $('yourBet').textContent = (cards.length * bet).toFixed(2);
+  $('winAmt').textContent = prizeAmount().toFixed(2);
+  $('calledCnt').textContent = called.length;
+}
+
+function renderBalance() {
+  $('balanceVal').textContent = balance.toFixed(2);
+  const d = $('delta');
+  if (lastDelta === 0) {
+    d.textContent = '';
+    d.className = 'delta';
+    return;
+  }
+  d.textContent = 'ያለፈው ዙር: ' + (lastDelta > 0 ? '+' : '') + lastDelta.toFixed(2) + ' ብር';
+  d.className = 'delta ' + (lastDelta > 0 ? 'win-amt' : 'lose');
+}
+
+function renderChips() {
+  const box = $('chips');
+  box.innerHTML = '';
+  if (cards.length === 0) {
+    box.innerHTML = '<span class="muted">ካርድ አልመረጡም</span>';
+    return;
+  }
+  cards.forEach((card, i) => {
+    const c = document.createElement('div');
+    c.className = 'chip';
+    c.innerHTML = `#${card.no} <button data-i="${i}" ${phase !== 'lobby' ? 'disabled' : ''}>✕</button>`;
+    box.appendChild(c);
+  });
+  box.querySelectorAll('button').forEach(b => {
+    b.onclick = () => removeCard(parseInt(b.dataset.i, 10));
+  });
+}
+
+function renderLobby() {
+  const inLobby = phase === 'lobby';
+  $('lobbyView').classList.toggle('hidden', !inLobby);
+  $('gameView').classList.toggle('hidden', inLobby);
+  $('countdown').innerHTML = `ጨዋታው በ<span>${lobbyLeft}</span> ሰከንድ ይጀምራል`;
+  $('barFill').style.width = (lobbyLeft / LOBBY_SECONDS * 100) + '%';
+  $('cardNo').disabled = !inLobby;
+  $('addBtn').disabled = !inLobby;
+  renderChips();
 }
 
 function renderBall() {
@@ -283,8 +350,8 @@ function renderBoard() {
   }
 }
 
-function renderCards() {
-  const box = $('cards');
+function renderCardList() {
+  const box = $('cardList');
   box.innerHTML = '';
   cards.forEach(card => {
     const wrap = document.createElement('div');
@@ -324,53 +391,35 @@ function renderCards() {
   });
 }
 
-function renderChips() {
-  const box = $('chips');
-  box.innerHTML = '';
-  if (cards.length === 0) {
-    box.innerHTML = '<span class="muted">ካርድ አልመረጡም</span>';
-    return;
-  }
-  cards.forEach((card, i) => {
-    const c = document.createElement('div');
-    c.className = 'chip';
-    c.innerHTML = `#${card.no} <button data-i="${i}" ${started ? 'disabled' : ''}>✕</button>`;
-    box.appendChild(c);
-  });
-  box.querySelectorAll('button').forEach(b => {
-    b.onclick = () => removeCard(parseInt(b.dataset.i, 10));
-  });
+function renderGame() {
+  renderBall();
+  renderRecent();
+  renderBoard();
+  renderCardList();
 }
 
-function renderControls() {
-  const startBtn = $('startBtn');
-  if (over) startBtn.textContent = 'ዙሩ አልቋል';
-  else if (!started) startBtn.textContent = 'ጨዋታ ጀምር';
-  else if (running) startBtn.textContent = 'ለጊዜው አቁም';
-  else startBtn.textContent = 'ቀጥል';
-  startBtn.disabled = over;
-  $('addBtn').disabled = started;
-  $('cardNo').disabled = started;
-  $('betAmt').disabled = started;
+function renderBetBar() {
+  const inLobby = phase === 'lobby';
+  $('betVal').textContent = bet + ' ብር';
+  $('minus').disabled = !inLobby || bet <= MIN_BET;
+  $('plus').disabled = !inLobby || bet >= MAX_BET;
 }
 
 function renderAll() {
   renderStats();
-  renderBall();
-  renderRecent();
-  renderBoard();
-  renderCards();
-  renderChips();
-  renderControls();
+  renderBalance();
+  renderLobby();
+  renderGame();
+  renderBetBar();
 }
 
 function addCard() {
-  if (started) return msg('ጨዋታው ተጀምሯል፤ አዲስ ካርድ መጨመር አይቻልም', 'err');
-  if (!betOk()) return;
+  if (phase !== 'lobby') return;
   const no = parseInt($('cardNo').value, 10);
   if (!no || no < 1 || no > 400) return msg('ቁጥሩ ከ1 እስከ 400 መሆን አለበት', 'err');
   if (cards.some(c => c.no === no)) return msg('ይህ ካርድ ቀድሞ ተመርጧል', 'err');
   if (cards.length >= MAX_CARDS) return msg(`ከ${MAX_CARDS} በላይ ካርድ መምረጥ አይቻልም`, 'err');
+  if ((cards.length + 1) * bet > balance) return msg('ቀሪ ሂሳብዎ በቂ አይደለም', 'err');
   cards.push(makeCard(no));
   $('cardNo').value = '';
   msg('');
@@ -378,23 +427,69 @@ function addCard() {
 }
 
 function removeCard(i) {
-  if (started) return;
+  if (phase !== 'lobby') return;
   cards.splice(i, 1);
   renderAll();
 }
 
-function endRound() {
-  over = true;
-  running = false;
-  clearInterval(timer);
-  renderControls();
+function changeBet(step) {
+  if (phase !== 'lobby') return;
+  const next = bet + step;
+  if (next < MIN_BET || next > MAX_BET) return;
+  if (cards.length * next > balance) return msg('ቀሪ ሂሳብዎ በቂ አይደለም', 'err');
+  bet = next;
+  msg('');
+  renderAll();
+}
+
+function startLobby() {
+  clearInterval(callTimer);
+  clearTimeout(resetTimer);
+  phase = 'lobby';
+  cards = [];
+  called = [];
+  pool = newPool();
+  players = 30 + Math.floor(Math.random() * 40);
+  lobbyLeft = LOBBY_SECONDS;
+  msg('');
+  clearInterval(lobbyTimer);
+  lobbyTimer = setInterval(lobbyTick, 1000);
+  renderAll();
+}
+
+function lobbyTick() {
+  if (phase !== 'lobby') return;
+  if (Math.random() < 0.6) {
+    players = Math.min(players + 1 + Math.floor(Math.random() * 3), 300);
+  }
+  lobbyLeft--;
+  if (lobbyLeft <= 0) {
+    if (cards.length === 0) {
+      lobbyLeft = LOBBY_SECONDS;
+      msg('ካርድ ስላልመረጡ ጨዋታው አልጀመረም፤ ካርድ ይምረጡ', 'err');
+    } else {
+      startGame();
+      return;
+    }
+  }
+  renderAll();
+}
+
+function startGame() {
+  clearInterval(lobbyTimer);
+  phase = 'playing';
+  balance -= cards.length * bet;
+  lastDelta = 0;
+  msg('');
+  renderAll();
+  callNext();
+  if (phase === 'playing') callTimer = setInterval(callNext, CALL_MS);
 }
 
 function callNext() {
-  if (over) return;
+  if (phase !== 'playing') return;
   if (pool.length === 0) {
-    endRound();
-    msg('ሁሉም ቁጥሮች ተጠርተዋል፤ አሸናፊ የለም');
+    endGame(null);
     return;
   }
   const n = pool.pop();
@@ -408,56 +503,28 @@ function callNext() {
   });
   const winner = cards.find(c => countLines(c) >= WIN_LINES);
   renderAll();
-  if (winner) {
-    endRound();
-    const prize = (players * bet * PRIZE_RATE).toFixed(2);
-    msg(`🎉 አሸንፈዋል! ካርድ #${winner.no} — ሽልማት ${prize} ብር`, 'win');
-  }
+  if (winner) endGame(winner);
 }
 
-function toggleStart() {
-  if (over) return;
-  if (!started) {
-    if (cards.length === 0) return msg('ቢያንስ 1 ካርድ ይምረጡ', 'err');
-    if (!betOk()) return;
-    started = true;
-    running = true;
-    msg('');
-    callNext();
-    if (!over) timer = setInterval(callNext, CALL_MS);
-  } else if (running) {
-    running = false;
-    clearInterval(timer);
-  } else {
-    running = true;
-    timer = setInterval(callNext, CALL_MS);
-  }
-  renderControls();
-}
-
-function newRound() {
-  clearInterval(timer);
-  started = false;
-  running = false;
-  over = false;
-  called = [];
-  pool = newPool();
-  players = 30 + Math.floor(Math.random() * 90);
-  cards = cards.map(c => makeCard(c.no));
-  msg('');
+function endGame(winner) {
+  clearInterval(callTimer);
+  const stake = cards.length * bet;
+  const prize = winner ? prizeAmount() : 0;
+  balance += prize;
+  lastDelta = prize - stake;
+  phase = 'over';
+  if (winner) msg(`🎉 አሸንፈዋል! ካርድ #${winner.no} — ሽልማት ${prize.toFixed(2)} ብር`, 'win');
+  else msg('ሁሉም ቁጥሮች ተጠርተዋል፤ አሸናፊ የለም', 'err');
   renderAll();
+  resetTimer = setTimeout(startLobby, RESULT_MS);
 }
 
 $('addBtn').onclick = addCard;
-$('startBtn').onclick = toggleStart;
-$('newBtn').onclick = newRound;
 $('cardNo').addEventListener('keydown', e => { if (e.key === 'Enter') addCard(); });
-$('betAmt').addEventListener('input', () => { readBet(); renderAll(); });
+$('minus').onclick = () => changeBet(-BET_STEP);
+$('plus').onclick = () => changeBet(BET_STEP);
 
-players = 30 + Math.floor(Math.random() * 90);
-pool = newPool();
-readBet();
-renderAll();
+startLobby();
 </script>
 </body>
 </html>
