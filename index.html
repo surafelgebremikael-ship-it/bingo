@@ -42,9 +42,6 @@
   #lobbyView > * { flex: none; }
   #lobbyView > .picker { flex: 1; min-height: 0; }
 
-  .bar { height: 6px; border-radius: 4px; background: #1a2844; overflow: hidden; margin-bottom: 8px; }
-  .bar-fill { height: 100%; background: #2fa866; transition: width 1s linear; }
-
   .bet-note { text-align: center; font-size: 13px; color: #ffd34d; margin-bottom: 6px; font-weight: 700; }
   .bet-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 8px; }
   .bet-val { min-width: 90px; text-align: center; font-size: 18px; font-weight: 800; }
@@ -162,13 +159,12 @@
 
   <div class="stats">
     <div class="stat"><small>ተጫዋቾች</small><b id="playersCnt">0</b></div>
-    <div class="stat"><small>የእርስዎ ውርርድ</small><b id="yourBet">0.00</b></div>
+    <div class="stat" id="betStat"><small>የእርስዎ ውርርድ</small><b id="yourBet">0.00</b></div>
     <div class="stat"><small id="stat3Label">ጨዋታው በ</small><b id="winAmt">30 ሰከንድ</b></div>
     <div class="stat"><small id="stat4Label">ቀሪ ሂሳብ</small><b id="stat4Val">0.00</b><div class="delta" id="delta"></div></div>
   </div>
 
   <div id="lobbyView">
-    <div class="bar"><div class="bar-fill" id="barFill"></div></div>
     <div class="bet-note">ጨዋታው በሁለት ዝግ ነው</div>
     <div class="bet-row">
       <button class="step" id="minus">−</button>
@@ -312,12 +308,14 @@ function renderPicker() {
 }
 
 function renderStats() {
+  const inLobby = phase === 'lobby';
   $('playersCnt').textContent = players;
+  $('betStat').classList.toggle('hidden', inLobby);
   $('yourBet').textContent = stake().toFixed(2);
 
   const s3l = $('stat3Label');
   const s3v = $('winAmt');
-  if (phase === 'lobby') {
+  if (inLobby) {
     s3l.textContent = 'ጨዋታው በ';
     s3v.textContent = lobbyLeft + ' ሰከንድ';
     s3v.className = 'countdown-val';
@@ -368,7 +366,6 @@ function renderLobby() {
   const inLobby = phase === 'lobby';
   $('lobbyView').classList.toggle('hidden', !inLobby);
   $('gameView').classList.toggle('hidden', inLobby);
-  $('barFill').style.width = (lobbyLeft / LOBBY_SECONDS * 100) + '%';
   $('betVal').textContent = bet + ' ብር';
   $('minus').disabled = bet <= MIN_BET;
   $('plus').disabled = bet >= MAX_BET;
@@ -377,8 +374,21 @@ function renderLobby() {
 }
 
 function renderBall() {
+  const ball = $('ball');
   const last = called[called.length - 1];
-  $('ball').textContent = last === undefined ? '--' : letterOf(last) + last;
+  if (last === undefined) {
+    ball.textContent = '--';
+    ball.style.background = 'radial-gradient(circle at 35% 30%, #ffe27a, #f0a500)';
+    ball.style.color = '#1a1200';
+    ball.style.boxShadow = '0 0 14px rgba(240, 165, 0, .35)';
+    return;
+  }
+  const L = letterOf(last);
+  const c = COLORS[L];
+  ball.textContent = L + last;
+  ball.style.background = `radial-gradient(circle at 35% 30%, rgba(255,255,255,.35), ${c} 60%)`;
+  ball.style.color = '#fff';
+  ball.style.boxShadow = `0 0 14px ${c}`;
 }
 
 function renderRecent() {
