@@ -29,6 +29,7 @@
   .stat small { display: block; color: #9db0d0; font-size: 10px; margin-bottom: 2px; min-height: 22px; }
   .stat b { font-size: 15px; }
   .win-amt { color: #5ee0a0; }
+  .countdown-val { color: #ffd34d; }
   .delta { font-size: 9px; min-height: 12px; margin-top: 2px; }
   .delta.lose { color: #ff7b7b; }
   .delta.win-amt { color: #5ee0a0; }
@@ -41,8 +42,6 @@
   #lobbyView > * { flex: none; }
   #lobbyView > .picker { flex: 1; min-height: 0; }
 
-  .countdown { text-align: center; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
-  .countdown span { color: #ffd34d; font-size: 18px; }
   .bar { height: 6px; border-radius: 4px; background: #1a2844; overflow: hidden; margin-bottom: 8px; }
   .bar-fill { height: 100%; background: #2fa866; transition: width 1s linear; }
 
@@ -164,12 +163,11 @@
   <div class="stats">
     <div class="stat"><small>ተጫዋቾች</small><b id="playersCnt">0</b></div>
     <div class="stat"><small>የእርስዎ ውርርድ</small><b id="yourBet">0.00</b></div>
-    <div class="stat"><small>ሊያሸንፉ የሚችሉት</small><b id="winAmt" class="win-amt">0.00</b></div>
+    <div class="stat"><small id="stat3Label">ጨዋታው በ</small><b id="winAmt">30 ሰከንድ</b></div>
     <div class="stat"><small id="stat4Label">ቀሪ ሂሳብ</small><b id="stat4Val">0.00</b><div class="delta" id="delta"></div></div>
   </div>
 
   <div id="lobbyView">
-    <div class="countdown" id="countdown"></div>
     <div class="bar"><div class="bar-fill" id="barFill"></div></div>
     <div class="bet-note">ጨዋታው በሁለት ዝግ ነው</div>
     <div class="bet-row">
@@ -206,7 +204,7 @@ const MAX_CARDS = 4;
 const MAX_CARD_NO = 400;
 const WIN_LINES = 2;
 const PRIZE_RATE = 0.8;
-const LOBBY_SECONDS = 20;
+const LOBBY_SECONDS = 30;
 const CALL_MS = 3000;
 const RESULT_MS = 6000;
 
@@ -281,6 +279,9 @@ function countLines(card) {
   return n;
 }
 
+// ውርርዱ የሚታሰበው አንድ ጊዜ ብቻ ነው (የአንዱ ካርቴላ ዋጋ)
+function stake() { return cards.length > 0 ? bet : 0; }
+
 function prizeAmount() { return players * bet * PRIZE_RATE; }
 
 function msg(text, cls = '') {
@@ -312,8 +313,20 @@ function renderPicker() {
 
 function renderStats() {
   $('playersCnt').textContent = players;
-  $('yourBet').textContent = (cards.length * bet).toFixed(2);
-  $('winAmt').textContent = prizeAmount().toFixed(2);
+  $('yourBet').textContent = stake().toFixed(2);
+
+  const s3l = $('stat3Label');
+  const s3v = $('winAmt');
+  if (phase === 'lobby') {
+    s3l.textContent = 'ጨዋታው በ';
+    s3v.textContent = lobbyLeft + ' ሰከንድ';
+    s3v.className = 'countdown-val';
+  } else {
+    s3l.textContent = 'ሊያሸንፉ የሚችሉት';
+    s3v.textContent = prizeAmount().toFixed(2);
+    s3v.className = 'win-amt';
+  }
+
   const d = $('delta');
   if (phase === 'playing') {
     $('stat4Label').textContent = 'የተጠሩ';
@@ -355,7 +368,6 @@ function renderLobby() {
   const inLobby = phase === 'lobby';
   $('lobbyView').classList.toggle('hidden', !inLobby);
   $('gameView').classList.toggle('hidden', inLobby);
-  $('countdown').innerHTML = `ጨዋታው በ<span>${lobbyLeft}</span> ሰከንድ ይጀምራል`;
   $('barFill').style.width = (lobbyLeft / LOBBY_SECONDS * 100) + '%';
   $('betVal').textContent = bet + ' ብር';
   $('minus').disabled = bet <= MIN_BET;
@@ -467,7 +479,7 @@ function toggleCard(no) {
     return;
   }
   if (cards.length >= MAX_CARDS) return msg(`ከ${MAX_CARDS} በላይ ካርድ መምረጥ አይቻልም`, 'err');
-  if ((cards.length + 1) * bet > balance) return msg('ቀሪ ሂሳብዎ በቂ አይደለም', 'err');
+  if (cards.length === 0 && bet > balance) return msg('ቀሪ ሂሳብዎ በቂ አይደለም', 'err');
   cards.push(makeCard(no));
   msg('');
   renderAll();
@@ -483,7 +495,7 @@ function changeBet(step) {
   if (phase !== 'lobby') return;
   const next = bet + step;
   if (next < MIN_BET || next > MAX_BET) return;
-  if (cards.length * next > balance) return msg('ቀሪ ሂሳብዎ በቂ አይደለም', 'err');
+  if (cards.length > 0 && next > balance) return msg('ቀሪ ሂሳብዎ በቂ አይደለም', 'err');
   bet = next;
   msg('');
   renderAll();
@@ -525,7 +537,7 @@ function lobbyTick() {
 function startGame() {
   clearInterval(lobbyTimer);
   phase = 'playing';
-  balance -= cards.length * bet;
+  balance -= stake();
   lastDelta = 0;
   msg('');
   renderAll();
@@ -555,10 +567,10 @@ function callNext() {
 
 function endGame(winner) {
   clearInterval(callTimer);
-  const stake = cards.length * bet;
+  const paid = stake();
   const prize = winner ? prizeAmount() : 0;
   balance += prize;
-  lastDelta = prize - stake;
+  lastDelta = prize - paid;
   phase = 'over';
   if (winner) msg(`🎉 አሸንፈዋል! ካርድ #${winner.no} — ሽልማት ${prize.toFixed(2)} ብር`, 'win');
   else msg('ሁሉም ቁጥሮች ተጠርተዋል፤ አሸናፊ የለም', 'err');
