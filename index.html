@@ -34,13 +34,7 @@
     font-size: 10px; font-weight: 600;
   }
   .wc.free { font-size: 8px; }
-  .wc.dim { opacity: .12; }
-  .wc.blink { background: #2fa866; color: #fff; animation: blink .6s linear infinite; }
-  @keyframes blink {
-    0% { background: #2fa866; color: #fff; }
-    50% { background: #ffd34d; color: #1a1200; }
-    100% { background: #2fa866; color: #fff; }
-  }
+  .wc.on { background: #2fa866; color: #fff; }
 
   .stats { display: flex; gap: 5px; margin-bottom: 6px; flex: none; }
   .stat {
@@ -594,8 +588,7 @@ function showWinner(w) {
       let cls = 'wc';
       if (v === 0) { cls += ' free'; d.textContent = 'FREE'; }
       else d.textContent = v;
-      if (lineCells.has(r * 5 + c)) cls += ' blink';
-      else cls += ' dim';
+      if (lineCells.has(r * 5 + c)) cls += ' on';
       d.className = cls;
       g.appendChild(d);
     }
