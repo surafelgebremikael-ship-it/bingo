@@ -317,6 +317,7 @@ function marksOf(no, cs) {
   return cardOf(no).grid.map(row => row.map(v => v === 0 || cs.has(v)));
 }
 
+// 12 መስመሮች፦ 5 አግድም፣ 5 ቁመት፣ 2 ዲያጎናል (ዳር ዳር ያሉትን ጨምሮ)
 function completedLines(m) {
   const lines = [];
   const idx = [0, 1, 2, 3, 4];
@@ -370,6 +371,10 @@ function playersCount() {
   return S.round.bots.length + (S.round.userCards.length > 0 ? 1 : 0);
 }
 
+function cardsInPlay() {
+  return S.round.userCards.length + S.round.bots.reduce((a, p) => a + p.cards.length, 0);
+}
+
 function newRound(t) {
   const initial = MIN_START_BOTS + Math.floor(Math.random() * START_BOTS_RANGE);
   S.round = {
@@ -381,33 +386,12 @@ function newRound(t) {
     bots: [],
     called: [],
     pool: newPool(),
-    target: null,
     gamePlayers: 0,
+    gameCards: 0,
     paid: 0,
     result: null,
   };
   for (let k = 0; k < initial; k++) addBot();
-}
-
-function planTarget() {
-  const r = S.round;
-  if (r.userCards.length > 0 && Math.random() < 0.5) {
-    const no = r.userCards[Math.floor(Math.random() * r.userCards.length)];
-    return { no, name: me, isUser: true };
-  }
-  if (r.bots.length === 0) return null;
-  const p = r.bots[Math.floor(Math.random() * r.bots.length)];
-  const no = p.cards[Math.floor(Math.random() * p.cards.length)];
-  return { no, name: p.name, isUser: false };
-}
-
-function rigFront(no) {
-  const r = S.round;
-  const g = cardOf(no).grid;
-  const nums = shuffle([...g[0], ...g[4]]);
-  const set = new Set(nums);
-  r.pool = r.pool.filter(n => !set.has(n));
-  r.pool.push(...nums.slice().reverse());
 }
 
 function startGame(t) {
@@ -417,9 +401,8 @@ function startGame(t) {
   r.at = t;
   r.roundBet = S.bet;
   r.gamePlayers = playersCount();
-  r.target = planTarget();
-  if (r.target) rigFront(r.target.no);
-  r.paid = r.userCards.length > 0 ? r.roundBet : 0;
+  r.gameCards = cardsInPlay();
+  r.paid = r.userCards.length * r.roundBet;
   S.balance -= r.paid;
   S.lastDelta = 0;
 }
@@ -443,12 +426,14 @@ function endRound(t, win) {
   r.phaseStart = t;
   r.at = t + RESULT_MS;
   let prize = 0;
-  if (win && win.isUser) prize = r.gamePlayers * r.roundBet * PRIZE_RATE;
+  if (win && win.isUser) prize = r.gameCards * r.roundBet * PRIZE_RATE;
   S.balance += prize;
   S.lastDelta = prize - r.paid;
   r.result = win ? { name: win.name, no: win.no, isUser: win.isUser, prize } : null;
 }
 
+// ቁጥር በተጠራ ቁጥር ሁሉም ካርዶች ይፈተሻሉ። 2 መስመር የዘጋ ካርድ(ዎች) ያሸንፋሉ፤
+// ብዙ ከሆኑ በዘፈቀደ አንዱ ይመረጣል። ቁጥሮቹ አስቀድመው አይዘጋጁም።
 function callEvent(t) {
   const r = S.round;
   if (r.pool.length === 0) {
@@ -457,28 +442,20 @@ function callEvent(t) {
   }
   r.called.push(r.pool.pop());
   const cs = calledSet();
-  let win = null;
-  if (r.target && winsCount(r.target.no, cs) >= WIN_LINES) win = r.target;
-  if (!win) {
-    for (const no of r.userCards) {
-      if (winsCount(no, cs) >= WIN_LINES) {
-        win = { no, name: me, isUser: true };
-        break;
-      }
-    }
+  const winners = [];
+  r.userCards.forEach(no => {
+    if (winsCount(no, cs) >= WIN_LINES) winners.push({ no, name: me, isUser: true });
+  });
+  r.bots.forEach(p => {
+    p.cards.forEach(no => {
+      if (winsCount(no, cs) >= WIN_LINES) winners.push({ no, name: p.name, isUser: false });
+    });
+  });
+  if (winners.length > 0) {
+    endRound(t, winners[Math.floor(Math.random() * winners.length)]);
+  } else {
+    r.at = t + CALL_MS;
   }
-  if (!win) {
-    outer: for (const p of r.bots) {
-      for (const no of p.cards) {
-        if (winsCount(no, cs) >= WIN_LINES) {
-          win = { no, name: p.name, isUser: false };
-          break outer;
-        }
-      }
-    }
-  }
-  if (win) endRound(t, win);
-  else r.at = t + CALL_MS;
 }
 
 function advance(now) {
@@ -689,7 +666,8 @@ function render() {
 
   $('playersCnt').textContent = inLobby ? playersCount() : r.gamePlayers;
   $('betStat').classList.toggle('hidden', inLobby);
-  $('yourBet').textContent = (inLobby ? (r.userCards.length > 0 ? S.bet : 0) : r.paid).toFixed(2);
+  const shownBet = r.userCards.length > 0 ? (inLobby ? S.bet : r.roundBet) : 0;
+  $('yourBet').textContent = shownBet.toFixed(2);
 
   const s3l = $('stat3Label');
   const s3v = $('winAmt');
@@ -700,7 +678,7 @@ function render() {
     s3v.className = 'countdown-val';
   } else {
     s3l.textContent = 'ሊያሸንፉ የሚችሉት';
-    s3v.textContent = (r.gamePlayers * r.roundBet * PRIZE_RATE).toFixed(2);
+    s3v.textContent = (r.gameCards * r.roundBet * PRIZE_RATE).toFixed(2);
     s3v.className = 'win-amt';
   }
 
@@ -783,7 +761,7 @@ function toggleCard(no) {
   } else {
     if (botTaken().has(no)) return msg('ይህ ካርድ በሌላ ተጫዋች ተይዟል', 'err');
     if (r.userCards.length >= MAX_CARDS) return msg(`ከ${MAX_CARDS} በላይ ካርድ መምረጥ አይቻልም`, 'err');
-    if (r.userCards.length === 0 && S.bet > S.balance) return msg('ቀሪ ሂሳብዎ በቂ አይደለም', 'err');
+    if ((r.userCards.length + 1) * S.bet > S.balance) return msg('ቀሪ ሂሳብዎ በቂ አይደለም', 'err');
     r.userCards.push(no);
   }
   msg('');
@@ -804,7 +782,7 @@ function changeBet(step) {
   if (S.round.phase !== 'lobby') return render();
   const next = S.bet + step;
   if (next < MIN_BET || next > MAX_BET) return;
-  if (S.round.userCards.length > 0 && next > S.balance) return msg('ቀሪ ሂሳብዎ በቂ አይደለም', 'err');
+  if (S.round.userCards.length * next > S.balance) return msg('ቀሪ ሂሳብዎ በቂ አይደለም', 'err');
   S.bet = next;
   msg('');
   saveState();
