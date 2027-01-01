@@ -21,16 +21,6 @@
   }
   .hidden { display: none !important; }
 
-  .top-row {
-    flex: none; display: flex; align-items: center; justify-content: center;
-    gap: 8px; margin-bottom: 6px; flex-wrap: wrap;
-  }
-  .auto-btn { padding: 7px 12px; font-size: 13px; border-radius: 10px; }
-  .auto-btn.on { background: #2fa866; }
-  .auto-btn.off { background: #2a3b5f; }
-  .auto-btn:disabled { opacity: .85; cursor: default; }
-  .auto-note { font-size: 10px; color: #9db0d0; }
-
   .stats { display: flex; gap: 5px; margin-bottom: 6px; flex: none; }
   .stat {
     flex: 1; background: #16233d; border-radius: 10px;
@@ -53,13 +43,20 @@
   #lobbyView > .picker { flex: 1; min-height: 0; }
 
   .bet-note { text-align: center; font-size: 13px; color: #ffd34d; margin-bottom: 6px; font-weight: 700; }
-  .bet-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 8px; }
-  .bet-val { min-width: 90px; text-align: center; font-size: 18px; font-weight: 800; }
+  .bet-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px; margin-bottom: 8px; flex-wrap: wrap;
+  }
+  .bet-val { min-width: 80px; text-align: center; font-size: 18px; font-weight: 800; }
   .step {
-    width: 52px; height: 40px; padding: 0; font-size: 24px;
+    width: 48px; height: 40px; padding: 0; font-size: 24px;
     border-radius: 12px; background: #2a3b5f;
   }
   .step.plus { background: #2fa866; }
+  .auto-btn { padding: 8px 10px; font-size: 12px; border-radius: 10px; }
+  .auto-btn.on { background: #2fa866; }
+  .auto-btn.off { background: #2a3b5f; }
+  .auto-btn:disabled { opacity: .7; cursor: default; }
 
   .picker-label { font-size: 13px; color: #9db0d0; margin-bottom: 6px; text-align: center; }
   .picker {
@@ -82,7 +79,7 @@
     cursor: pointer; white-space: nowrap;
   }
   button:disabled { opacity: .4; cursor: default; }
-  .auto-btn:disabled { opacity: .85; cursor: default; }
+  .auto-btn:disabled { opacity: .7; cursor: default; }
 
   .chips { display: flex; flex-wrap: wrap; gap: 5px; min-height: 26px; align-items: center; }
   .chip {
@@ -134,10 +131,11 @@
   .cell.on { background: #2fa866; color: #fff; font-weight: 700; }
 
   .cards {
-    display: flex; flex-direction: column; gap: 5px; min-height: 0;
+    display: grid; grid-template-rows: repeat(4, minmax(0, 1fr));
+    gap: 5px; min-height: 0;
   }
   .card {
-    flex: 1; min-height: 0;
+    min-height: 0;
     background: #16233d; border-radius: 8px; padding: 4px;
     display: flex; flex-direction: column;
   }
@@ -156,14 +154,18 @@
   .cc {
     border-radius: 4px; background: #1f2f50;
     display: flex; align-items: center; justify-content: center;
-    font-size: 14px; font-weight: 600;
+    font-size: 14px; font-weight: 600; min-height: 0;
   }
   .cc.on { background: #2fa866; color: #fff; }
   .cc.free { font-size: 9px; }
-  .cc.tap {
-    outline: 2px solid #ffd34d; outline-offset: -2px;
-    background: #24365e; color: #ffd34d; font-weight: 800; cursor: pointer;
+  .cc.mt { cursor: pointer; }
+
+  .bingo-row { flex: none; margin-top: 6px; }
+  .bingo-btn {
+    width: 100%; padding: 12px; font-size: 17px;
+    background: #ffd34d; color: #1a1200;
   }
+  .bingo-btn:disabled { background: #3a2233; color: #ff7b7b; opacity: 1; }
 
   .msg { flex: none; text-align: center; font-size: 14px; font-weight: 700; min-height: 18px; margin-top: 4px; }
   .msg.win { color: #5ee0a0; }
@@ -201,11 +203,6 @@
 <body>
 <div class="wrap">
 
-  <div class="top-row">
-    <button class="auto-btn" id="autoBtn"></button>
-    <span class="auto-note" id="autoNote"></span>
-  </div>
-
   <div class="stats">
     <div class="stat"><small>ተጫዋቾች</small><b id="playersCnt">0</b></div>
     <div class="stat" id="betStat"><small>የእርስዎ ውርርድ</small><b id="yourBet">0.00</b></div>
@@ -219,6 +216,7 @@
       <button class="step" id="minus">−</button>
       <div class="bet-val" id="betVal">10 ብር</div>
       <button class="step plus" id="plus">+</button>
+      <button class="auto-btn" id="autoBtn"></button>
     </div>
     <div class="picker-label">ካርድ ይምረጡ (እስከ 4)፤ ለመሰረዝ ደግሞ ይጫኑት</div>
     <div class="picker" id="picker"></div>
@@ -232,6 +230,10 @@
       <div class="board" id="board"></div>
     </div>
     <div class="cards" id="cardList"></div>
+  </div>
+
+  <div class="bingo-row hidden" id="bingoRow">
+    <button class="bingo-btn" id="bingoBtn">🎯 ቢንጎ!</button>
   </div>
 
   <div class="msg" id="msgBox"></div>
@@ -263,9 +265,9 @@ const LOBBY_MS = 30000;
 const CALL_MS = 3000;
 const RESULT_MS = 8000;
 const TICK_MS = 1000;
-const MIN_START_BOTS = 15;
-const START_BOTS_RANGE = 11;
-const MAX_PLAYERS = 80;
+const BOT_MIN = 40;
+const BOT_MAX = 110;
+const FAST_JOIN_MS = 5000;
 const IDLE_SKIP_MS = 600000;
 const STORE_KEY = 'bingo_state_v2';
 const BOT_NAMES = ['abel', 'sara', 'dawit', 'hana', 'yonas', 'meron', 'biruk', 'selam', 'kaleb', 'tsion', 'henok', 'bethel', 'samuel', 'ruth', 'eyob', 'lidya', 'natnael', 'elias', 'hermon', 'mahi'];
@@ -409,7 +411,6 @@ function cardsInPlay() {
 }
 
 function newRound(t) {
-  const initial = MIN_START_BOTS + Math.floor(Math.random() * START_BOTS_RANGE);
   S.bet = MIN_BET;
   S.round = {
     phase: 'lobby',
@@ -418,15 +419,16 @@ function newRound(t) {
     roundBet: S.bet,
     userCards: [],
     bots: [],
+    botTarget: BOT_MIN + Math.floor(Math.random() * (BOT_MAX - BOT_MIN + 1)),
     called: [],
     pool: newPool(),
     manual: {},
+    dq: false,
     gamePlayers: 0,
     gameCards: 0,
     paid: 0,
     result: null,
   };
-  for (let k = 0; k < initial; k++) addBot();
 }
 
 function startGame(t) {
@@ -442,16 +444,16 @@ function startGame(t) {
   S.lastDelta = 0;
 }
 
+// ቦቶች ቀስ ብለው ይመርጣሉ፤ በመጀመሪያዎቹ 5 ሰከንዶች ~10፣ ከዚያ በሰከንድ 1 ወይም 2
 function lobbyEvent(t) {
   const rd = S.round;
-  if (t - rd.phaseStart >= LOBBY_MS) {
+  const elapsed = t - rd.phaseStart;
+  if (elapsed >= LOBBY_MS) {
     startGame(rd.phaseStart + LOBBY_MS);
     return;
   }
-  if (Math.random() < 0.6 && rd.bots.length < MAX_PLAYERS) {
-    const adds = 1 + Math.floor(Math.random() * 2);
-    for (let k = 0; k < adds && S.round.bots.length < MAX_PLAYERS; k++) addBot();
-  }
+  const want = elapsed < FAST_JOIN_MS ? 2 : 1 + Math.floor(Math.random() * 2);
+  for (let k = 0; k < want && rd.bots.length < rd.botTarget; k++) addBot();
   rd.at = t + TICK_MS;
 }
 
@@ -468,7 +470,7 @@ function endRound(t, win) {
 }
 
 // ቁጥር በተጠራ ቁጥር ሁሉም ካርዶች ይፈተሻሉ። 2 መስመር የዘጋ ካርድ(ዎች) ያሸንፋሉ፤
-// ብዙ ከሆኑ በዘፈቀደ አንዱ ይመረጣል።
+// ብዙ ከሆኑ በዘፈቀደ አንዱ ይመረጣል። ማኑዋል ካርድ በራሱ አያሸንፍም፤ BINGO መጫን አለበት።
 function callEvent(t) {
   const rd = S.round;
   if (rd.pool.length === 0) {
@@ -478,9 +480,11 @@ function callEvent(t) {
   rd.called.push(rd.pool.pop());
   const cs = calledSet();
   const winners = [];
-  rd.userCards.forEach(no => {
-    if (winsCount(no, userSetFor(no)) >= WIN_LINES) winners.push({ no, name: me, isUser: true });
-  });
+  if (autoOn() && !rd.dq) {
+    rd.userCards.forEach(no => {
+      if (winsCount(no, cs) >= WIN_LINES) winners.push({ no, name: me, isUser: true });
+    });
+  }
   rd.bots.forEach(p => {
     p.cards.forEach(no => {
       if (winsCount(no, cs) >= WIN_LINES) winners.push({ no, name: p.name, isUser: false });
@@ -493,27 +497,53 @@ function callEvent(t) {
   }
 }
 
+function lobbyTickEvent(t) {
+  lobbyEvent(t);
+}
+
 function advance(now) {
   if (now - S.round.at > IDLE_SKIP_MS && S.round.phase !== 'playing') newRound(now);
   let guard = 0;
   while (S.round.at <= now && guard++ < 100000) {
     const t = S.round.at;
     const ph = S.round.phase;
-    if (ph === 'lobby') lobbyEvent(t);
+    if (ph === 'lobby') lobbyTickEvent(t);
     else if (ph === 'playing') callEvent(t);
     else newRound(t);
   }
 }
 
-// ማኑዋል ሲሆን ቁጥሩን በካርድዎ ላይ ይነካሉ
+// ማኑዋል ሲሆን ቁጥሩን በካርዱ ላይ ይነካሉ (ምልክት አይሰጥም)
 function tapNumber(no, v) {
   advance(Date.now());
   const rd = S.round;
-  if (rd.phase !== 'playing' || autoOn() || !rd.called.includes(v)) return render();
+  if (rd.phase !== 'playing' || autoOn() || rd.dq) return render();
   const arr = rd.manual[no] || (rd.manual[no] = []);
-  if (!arr.includes(v)) arr.push(v);
-  if (winsCount(no, new Set(arr)) >= WIN_LINES) {
-    endRound(Date.now(), { no, name: me, isUser: true });
+  const i = arr.indexOf(v);
+  if (i >= 0) arr.splice(i, 1);
+  else arr.push(v);
+  saveState();
+  render();
+}
+
+// ቢንጎ፦ ሁሉም የነኩት ቁጥሮች መጠራታቸውና 2 መስመር መዘጋቱ ከተረጋገጠ ያሸንፋሉ፤ ካልሆነ ዲስኳሊፋይ
+function bingoValid(no) {
+  const tapped = S.round.manual[no] || [];
+  const cs = calledSet();
+  if (!tapped.every(v => cs.has(v))) return false;
+  return winsCount(no, new Set(tapped)) >= WIN_LINES;
+}
+
+function pressBingo() {
+  advance(Date.now());
+  const rd = S.round;
+  if (rd.phase !== 'playing' || autoOn() || rd.dq || rd.userCards.length === 0) return render();
+  const ok = rd.userCards.find(no => bingoValid(no));
+  if (ok !== undefined) {
+    endRound(Date.now(), { no: ok, name: me, isUser: true });
+  } else {
+    rd.dq = true;
+    msg('❌ ዲስኳሊፋይ ሆነዋል፤ ጨዋታው ለሌሎች ይቀጥላል', 'err');
   }
   saveState();
   render();
@@ -521,8 +551,10 @@ function tapNumber(no, v) {
 
 function toggleAuto() {
   advance(Date.now());
-  if (S.round.userCards.length >= 2) return render();
+  if (S.round.phase !== 'lobby') return render();
+  if (S.round.userCards.length >= 2) return msg('2 ወይም ከዚያ በላይ ካርድ ሲኖር አውቶማቲክ ብቻ ነው', 'err');
   S.auto = !S.auto;
+  msg('');
   saveState();
   render();
 }
@@ -562,16 +594,20 @@ function renderPicker() {
 
 function renderAuto() {
   const rd = S.round;
-  const forced = rd.userCards.length >= 2;
   const on = autoOn();
   const b = $('autoBtn');
-  b.textContent = on ? '🤖 አውቶማቲክ: ኦን' : '✋ ማኑዋል: ራስዎ ይንኩ';
+  b.textContent = on ? '🤖 አውቶ: ኦን' : '✋ ማኑዋል';
   b.className = 'auto-btn ' + (on ? 'on' : 'off');
-  b.disabled = forced;
-  let note = '';
-  if (forced) note = '2 ወይም ከዚያ በላይ ካርድ ሲኖር አውቶማቲክ ብቻ ነው';
-  else if (!on && rd.userCards.length > 0 && rd.phase === 'playing') note = 'የተጠራውን ቁጥር በካርድዎ ላይ ይንኩ';
-  $('autoNote').textContent = note;
+  b.disabled = rd.userCards.length >= 2;
+}
+
+function renderBingo() {
+  const rd = S.round;
+  const show = rd.phase === 'playing' && !autoOn() && rd.userCards.length > 0;
+  $('bingoRow').classList.toggle('hidden', !show);
+  const b = $('bingoBtn');
+  b.disabled = !!rd.dq;
+  b.textContent = rd.dq ? '❌ ዲስኳሊፋይ ሆነዋል' : '🎯 ቢንጎ!';
 }
 
 function renderChips() {
@@ -646,18 +682,19 @@ function renderBoard(cs) {
   }
 }
 
-function renderCardList(cs) {
+function renderCardList() {
   const rd = S.round;
   const box = $('cardList');
   const manual = !autoOn();
-  const sig = [rd.phaseStart, rd.phase, manual, rd.called.length, rd.userCards.join(','), JSON.stringify(rd.manual)].join('|');
+  const sig = [rd.phaseStart, rd.phase, manual, rd.called.length, rd.userCards.join(','), JSON.stringify(rd.manual), !!rd.dq].join('|');
   if (sig === lastCardSig) return;
   lastCardSig = sig;
   box.innerHTML = '';
   if (rd.userCards.length === 0) {
-    box.innerHTML = '<div class="muted" style="text-align:center;padding:10px">ካርድ አልመረጡም፤ ጨዋታውን ብቻ ይመለከታሉ</div>';
+    box.innerHTML = '<div class="muted" style="text-align:center;padding:10px;grid-row:1 / -1;align-self:center">ካርድ አልመረጡም፤ ጨዋታውን ብቻ ይመለከታሉ</div>';
     return;
   }
+  const tappable = manual && rd.phase === 'playing' && !rd.dq;
   rd.userCards.forEach(no => {
     const card = cardOf(no);
     const m = marksOf(no, userSetFor(no));
@@ -688,8 +725,7 @@ function renderCardList(cs) {
           d.textContent = 'FREE';
         } else {
           const marked = m[i][j];
-          const tappable = manual && rd.phase === 'playing' && cs.has(v) && !marked;
-          d.className = 'cc' + (marked ? ' on' : '') + (tappable ? ' tap' : '');
+          d.className = 'cc' + (marked ? ' on' : '') + (tappable ? ' mt' : '');
           d.textContent = v;
           if (tappable) d.onclick = () => tapNumber(no, v);
         }
@@ -789,7 +825,8 @@ function render() {
   renderBall();
   renderRecent();
   renderBoard(cs);
-  renderCardList(cs);
+  renderCardList();
+  renderBingo();
 
   if (isOver) {
     const left = Math.max(0, Math.ceil((rd.at - now) / 1000));
@@ -872,6 +909,7 @@ function changeBet(step) {
 $('minus').onclick = () => changeBet(-BET_STEP);
 $('plus').onclick = () => changeBet(BET_STEP);
 $('autoBtn').onclick = toggleAuto;
+$('bingoBtn').onclick = pressBingo;
 $('nextBtn').onclick = () => {
   if (S.round.phase === 'over') {
     S.round.at = Date.now();
@@ -882,8 +920,8 @@ $('nextBtn').onclick = () => {
 buildPicker();
 S = loadState() || { balance: START_BALANCE, bet: MIN_BET, lastDelta: 0, auto: true, round: null };
 if (typeof S.auto !== 'boolean') S.auto = true;
-S.bet = MIN_BET;
-if (!S.round) newRound(Date.now());
+if (!(S.bet >= MIN_BET && S.bet <= MAX_BET)) S.bet = MIN_BET;
+if (!S.round || typeof S.round.botTarget !== 'number') newRound(Date.now());
 if (!S.round.manual) S.round.manual = {};
 tick();
 setInterval(tick, TICK_MS);
