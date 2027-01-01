@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keno test game</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#ffffff; --text:#1f1f1f; --muted:#6b6b6b; --border:#d9d9d4; --accent:#2f6fdb; --hit:#2e9e5b; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1b1b1b; --card:#262626; --text:#f0f0f0; --muted:#a0a0a0; --border:#3a3a3a; --accent:#5b8fef; --hit:#3fbf76; }
+  }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui, sans-serif; }
+  .wrap { max-width:520px; margin:0 auto; padding:12px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .stat { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:8px 12px; flex:1; min-width:100px; }
+  .stat .lbl { font-size:12px; color:var(--muted); }
+  .stat .val { font-size:20px; font-weight:600; }
+  .panel { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px; margin-top:12px; }
+  .panel h3 { margin:0 0 8px; font-size:14px; }
+  button { font:inherit; font-size:14px; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  button.active { border-color:var(--accent); color:var(--accent); }
+  .grid { display:grid; grid-template-columns:repeat(10,1fr); gap:4px; margin-top:10px; }
+  .num { padding:8px 0; font-size:13px; min-height:34px; border-radius:6px; border:1px solid var(--border); background:var(--card); color:var(--text); }
+  .num.picked { border-color:var(--accent); background:var(--accent); color:#fff; }
+  .num.hit { border-color:var(--hit); color:var(--hit); font-weight:600; }
+  .num.picked.hit { background:var(--hit); border-color:var(--hit); color:#fff; }
+  .msg { min-height:18px; font-size:13px; color:#c0392b; margin-top:8px; }
+  .line { font-size:13px; color:var(--muted); padding:4px 0; border-top:1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="row">
+    <div class="stat"><div class="lbl">Balance</div><div class="val" id="balance">1000 birr</div></div>
+    <div class="stat"><div class="lbl">Picks</div><div class="val" id="picksCount">0 of 10</div></div>
+    <div class="stat"><div class="lbl">Next draw in</div><div class="val" id="countdown">120s</div></div>
+  </div>
+
+  <div class="msg" id="msg" aria-live="polite"></div>
+  <div class="grid" id="grid"></div>
+
+  <div class="panel">
+    <div class="row">
+      <span style="font-size:13px; color:var(--muted);">Bet</span>
+      <button id="betMinus" aria-label="Decrease bet">-</button>
+      <span id="betAmount" style="min-width:70px; text-align:center; font-weight:600;">20 birr</span>
+      <button id="betPlus" aria-label="Increase bet">+</button>
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <button class="betType active" data-type="Normal">Normal</button>
+      <button class="betType" data-type="ALL IN">ALL IN</button>
+      <button class="betType" data-type="NO DRAW">NO DRAW</button>
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <button id="placeBet" style="flex:1;">Place bet</button>
+      <button id="drawNow" style="flex:1;">Draw now (test)</button>
+    </div>
+  </div>
+
+  <div class="panel"><h3>Tickets this round</h3><div id="tickets">No tickets yet.</div></div>
+  <div class="panel">
+    <h3>Last draw</h3>
+    <div id="lastDraw">No draw yet.</div>
+    <div id="lastResult" style="margin-top:6px; font-size:14px;"></div>
+  </div>
+  <div class="panel"><h3>Round history</h3><div id="history">No rounds yet.</div></div>
+</div>
+
+<script>
+(function(){
+  var balance = 1000, betAmount = 20, betType = 'Normal';
+  var picks = [], tickets = [], lastDrawSet = [], history = [];
+  var roundNo = 0, timeLeft = 120;
+
+  var NORMAL = {
+    1:{1:3.8},
+    2:{2:15},
+    3:{2:3,3:50},
+    4:{2:1,3:8,4:100},
+    5:{2:1,3:3,4:15,5:300},
+    6:{3:1,4:10,5:70,6:1800},
+    7:{3:1,4:6,5:12,6:170,7:2150},
+    8:{4:4,5:8,6:68,7:600,8:3000},
+    9:{4:3,5:6,6:18,7:120,8:1800,9:4200},
+    10:{4:2,5:4,6:12,7:40,8:400,9:2500,10:5000}
+  };
+  var ALLIN = {1:3,2:10,3:50,4:200,5:375,6:1500,7:3750,8:12500,9:18750,10:25000};
+  var NODRAW = {1:1.2,2:1.7,3:2.2,4:3,5:4,6:5.5,7:7.5,8:10,9:12,10:15};
+
+  function $(id){ return document.getElementById(id); }
+  function fmt(n){ return Math.round(n*100)/100; }
+
+  function showMsg(t){
+    $('msg').textContent = t;
+    setTimeout(function(){ if($('msg').textContent === t) $('msg').textContent = ''; }, 3000);
+  }
+
+  var grid = $('grid');
+  for (var i = 1; i <= 80; i++) {
+    var b = document.createElement('button');
+    b.className = 'num';
+    b.textContent = i;
+    b.dataset.num = i;
+    b.addEventListener('click', function(){ toggleNum(Number(this.dataset.num)); });
+    grid.appendChild(b);
+  }
+
+  function toggleNum(n){
+    var idx = picks.indexOf(n);
+    if (idx >= 0) {
+      picks.splice(idx, 1);
+    } else {
+      if (picks.length >= 10) { showMsg('You can pick at most 10 numbers.'); return; }
+      picks.push(n);
+    }
+    redraw();
+  }
+
+  function redraw(){
+    var cells = grid.children;
+    for (var i = 0; i < cells.length; i++) {
+      var n = Number(cells[i].dataset.num);
+      cells[i].className = 'num' +
+        (picks.indexOf(n) >= 0 ? ' picked' : '') +
+        (lastDrawSet.indexOf(n) >= 0 ? ' hit' : '');
+    }
+    $('picksCount').textContent = picks.length + ' of 10';
+    updateControls();
+  }
+
+  function updateControls(){
+    $('balance').textContent = fmt(balance) + ' birr';
+    $('placeBet').disabled = picks.length === 0 || balance < betAmount;
+  }
+
+  $('betMinus').addEventListener('click', function(){
+    betAmount = Math.max(5, betAmount - 5);
+    $('betAmount').textContent = betAmount + ' birr';
+    updateControls();
+  });
+  $('betPlus').addEventListener('click', function(){
+    betAmount = betAmount + 5;
+    $('betAmount').textContent = betAmount + ' birr';
+    updateControls();
+  });
+
+  var typeBtns = document.querySelectorAll('.betType');
+  typeBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      betType = btn.dataset.type;
+      typeBtns.forEach(function(x){ x.classList.toggle('active', x === btn); });
+    });
+  });
+
+  $('placeBet').addEventListener('click', function(){
+    if (picks.length === 0) { showMsg('Pick at least 1 number first.'); return; }
+    if (balance < betAmount) { showMsg('Balance too low for this bet.'); return; }
+    balance = fmt(balance - betAmount);
+    tickets.push({ picks: picks.slice(), type: betType, amount: betAmount });
+    picks = [];
+    renderTickets();
+    redraw();
+  });
+
+  function renderTickets(){
+    if (tickets.length === 0) { $('tickets').textContent = 'No tickets yet.'; return; }
+    $('tickets').innerHTML = tickets.map(function(t, idx){
+      var sorted = t.picks.slice().sort(function(a, b){ return a - b; });
+      return '<div class="line">#' + (idx + 1) + ' ' + t.type + ' - picks [' + sorted.join(', ') + '] - ' + t.amount + ' birr</div>';
+    }).join('');
+  }
+
+  function drawTwentyNumbers(){
+    var pool = [];
+    for (var i = 1; i <= 80; i++) pool.push(i);
+    var result = [], buf = new Uint32Array(1);
+    for (var k = 0; k < 20; k++) {
+      crypto.getRandomValues(buf);
+      var idx = buf[0] % pool.length;
+      result.push(pool[idx]);
+      pool.splice(idx, 1);
+    }
+    return result;
+  }
+
+  function settle(){
+    roundNo++;
+    var drawn = drawTwentyNumbers();
+    lastDrawSet = drawn;
+
+    var paidTotal = 0, lines = [];
+    tickets.forEach(function(t, idx){
+      var n = t.picks.length;
+      var hits = t.picks.filter(function(p){ return drawn.indexOf(p) >= 0; }).length;
+      var mult = 0;
+      if (t.type === 'Normal') {
+        mult = (NORMAL[n] && NORMAL[n][hits]) || 0;
+      } else if (t.type === 'ALL IN') {
+        mult = hits === n ? ALLIN[n] : 0;
+      } else if (t.type === 'NO DRAW') {
+        mult = hits === 0 ? NODRAW[n] : 0;
+      }
+      var payout = fmt(t.amount * mult);
+      balance = fmt(balance + payout);
+      paidTotal = fmt(paidTotal + payout);
+      lines.push('#' + (idx + 1) + ' ' + t.type + ', ' + n + ' picks, ' + hits + ' hits: ' +
+        (payout > 0 ? '+' + payout + ' birr' : 'no win'));
+    });
+
+    var sorted = drawn.slice().sort(function(a, b){ return a - b; });
+    $('lastDraw').textContent = sorted.join(', ');
+    $('lastResult').innerHTML = lines.length ? lines.join('<br>') : 'No tickets were placed this round.';
+
+    history.unshift({ round: roundNo, count: tickets.length, paid: paidTotal });
+    if (history.length > 8) history.pop();
+    $('history').innerHTML = history.map(function(h){
+      return '<div class="line">Round ' + h.round + ': ' + h.count + ' tickets, paid out ' + h.paid + ' birr</div>';
+    }).join('');
+
+    tickets = [];
+    renderTickets();
+    redraw();
+
+    timeLeft = 120;
+    $('countdown').textContent = timeLeft + 's';
+  }
+
+  $('drawNow').addEventListener('click', function(){ settle(); });
+
+  setInterval(function(){
+    timeLeft--;
+    if (timeLeft <= 0) { settle(); }
+    else { $('countdown').textContent = timeLeft + 's'; }
+  }, 1000);
+
+  renderTickets();
+  redraw();
+  $('betAmount').textContent = betAmount + ' birr';
+})();
+</script>
+</body>
+</html>
