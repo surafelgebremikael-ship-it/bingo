@@ -317,7 +317,7 @@ function marksOf(no, cs) {
   return cardOf(no).grid.map(row => row.map(v => v === 0 || cs.has(v)));
 }
 
-// 12 መስመሮች፦ 5 አግድም፣ 5 ቁመት፣ 2 ዲያጎናል (ዳር ዳር ያሉትን ጨምሮ)
+// 13 መስመሮች፦ 5 አግድም፣ 5 ቁመት፣ 2 ዲያጎናል፣ እና አራቱ ጥጎች እንደ አንድ መስመር
 function completedLines(m) {
   const lines = [];
   const idx = [0, 1, 2, 3, 4];
@@ -330,6 +330,7 @@ function completedLines(m) {
   }
   check(idx.map(i => [i, i]));
   check(idx.map(i => [i, 4 - i]));
+  check([[0, 0], [0, 4], [4, 0], [4, 4]]);
   return lines;
 }
 
