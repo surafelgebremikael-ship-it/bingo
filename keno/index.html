@@ -40,7 +40,16 @@ input[type=number]{width:110px;font:inherit;font-size:15px;padding:8px;border-ra
 @keyframes pop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes zoom{0%{transform:scale(2.4);opacity:0}35%{transform:scale(1.05);opacity:1}100%{transform:scale(1);opacity:1}}
 .chip{display:inline-block;min-width:34px;text-align:center;padding:4px 6px;margin:2px;border-radius:6px;border:1px solid var(--border);font-size:13px}
+.chip.hit{background:var(--hit);border-color:var(--hit);color:#fff}
 .line{font-size:13px;color:var(--muted);padding:6px 0;border-top:1px solid var(--border)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.cardHead{font-weight:600;margin-bottom:6px}
+.cardWin{color:var(--muted);margin-top:6px}
+.cardWin b.win{color:var(--hit)}
+.cardList .card{margin-top:8px}
+.cardRow{display:flex;overflow-x:auto;padding:8px 2px 12px}
+.cardRow .card{flex:0 0 240px;margin-right:-80px}
+.cardRow .card:last-child{margin-right:0}
 #overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,20,20,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:20}
 #overlay.show{display:flex}
 #overlayNum{font-size:180px;font-weight:800;color:var(--gold);text-shadow:0 6px 24px rgba(0,0,0,.5);animation:zoom .9s ease-out}
@@ -87,8 +96,8 @@ input[type=number]{width:110px;font:inherit;font-size:15px;padding:8px;border-ra
     </div>
 
     <div class="panel">
-      <h3>Your tickets</h3>
-      <div id="myNumbers" style="font-size:13px"></div>
+      <h3>Your cards</h3>
+      <div class="cardList" id="myCards"></div>
     </div>
 
     <div class="panel"><h3>Last game</h3><div id="lastLine" style="font-size:13px;color:var(--muted)">No game yet.</div></div>
@@ -113,7 +122,10 @@ input[type=number]{width:110px;font:inherit;font-size:15px;padding:8px;border-ra
 
     <div class="grid" id="drawGrid"></div>
 
-    <div id="result" style="margin-top:8px;font-size:14px"></div>
+    <div class="panel">
+      <h3>Your cards</h3>
+      <div class="cardRow" id="drawCards"></div>
+    </div>
   </div>
 
 </div>
@@ -209,7 +221,7 @@ input[type=number]{width:110px;font:inherit;font-size:15px;padding:8px;border-ra
     }
   }
 
-  // draw board: every drawn number is gold, no colour for the player's numbers
+  // draw board: every drawn number is gold, nothing green on the board
   function renderDrawGrid(){
     var drawnSet = setOf(drawn);
     var latest = drawn.length ? drawn[drawn.length - 1] : -1;
@@ -223,25 +235,47 @@ input[type=number]{width:110px;font:inherit;font-size:15px;padding:8px;border-ra
     }
   }
 
-  // ticket card, with the result once the round is over
-  function ticketHtml(t, idx){
-    var nums = sortNums(t.picks).map(function(p){ return '<span class="chip">' + p + '</span>'; }).join(' ');
-    var res = '';
-    if (t.payout !== undefined){
-      res = '<div style="margin-top:4px">' + t.hits + ' of ' + t.picks.length + ' hit: ' +
-        (t.payout > 0 ? '<b style="color:var(--hit)">won ' + t.payout + ' birr</b>' : 'no win') + '</div>';
-    }
-    return '<div class="line">#' + (idx + 1) + ' ' + t.type + ' ' + t.amount + ' birr: ' + nums + res + '</div>';
+  // biggest amount a ticket can win (all picks hit, or no pick hit for NO DRAW)
+  function maxWin(t){
+    var n = t.picks.length;
+    if (t.type === 'Normal') return fmt(t.amount * ((NORMAL[n] && NORMAL[n][n]) || 0));
+    if (t.type === 'ALL IN') return fmt(t.amount * ALLIN[n]);
+    return fmt(t.amount * NODRAW[n]);
   }
 
-  function renderTickets(){
-    var html = '';
-    if (tickets.length){
-      html = tickets.map(ticketHtml).join('');
-    } else if (lastTickets.length){
-      html = '<div class="lbl" style="margin-bottom:4px">Last round</div>' + lastTickets.map(ticketHtml).join('');
+  // one card: its numbers (green when drawn) and the winnings beside them
+  function cardHtml(t, idx, drawnSet){
+    var hits = 0;
+    var chipsHtml = sortNums(t.picks).map(function(p){
+      var isHit = !!(drawnSet && drawnSet[p]);
+      if (isHit) hits++;
+      return '<span class="chip' + (isHit ? ' hit' : '') + '">' + p + '</span>';
+    }).join(' ');
+    var status;
+    if (t.payout !== undefined){
+      status = t.hits + ' of ' + t.picks.length + ' hit: ' +
+        (t.payout > 0 ? '<b class="win">won ' + t.payout + ' birr</b>' : 'no win');
+    } else if (drawn.length){
+      status = hits + ' of ' + t.picks.length + ' hit · can win ' + maxWin(t) + ' birr';
+    } else {
+      status = 'Can win ' + maxWin(t) + ' birr';
     }
-    $('myNumbers').innerHTML = html || '<span style="color:var(--muted)">None yet</span>';
+    return '<div class="card"><div class="cardHead">#' + (idx + 1) + ' · ' + t.type + ' · bet ' + t.amount + ' birr</div>' +
+      '<div>' + chipsHtml + '</div><div class="cardWin">' + status + '</div></div>';
+  }
+
+  function renderLobbyCards(){
+    var list = tickets.length ? tickets : lastTickets;
+    var label = tickets.length ? '' : '<div class="lbl" style="margin-bottom:6px">Last round</div>';
+    $('myCards').innerHTML = list.length
+      ? label + list.map(function(t, i){ return cardHtml(t, i, null); }).join('')
+      : '<span style="color:var(--muted)">None yet</span>';
+  }
+
+  function renderDrawCards(){
+    var drawnSet = setOf(drawn);
+    var html = tickets.map(function(t, i){ return cardHtml(t, i, drawnSet); }).join('');
+    $('drawCards').innerHTML = html || '<span style="color:var(--muted);padding:8px">No cards this round</span>';
   }
 
   // possible winnings for the current picks, bet amount and bet type
@@ -268,7 +302,8 @@ input[type=number]{width:110px;font:inherit;font-size:15px;padding:8px;border-ra
   function render(){
     renderPickGrid();
     renderDrawGrid();
-    renderTickets();
+    renderLobbyCards();
+    renderDrawCards();
     renderPayout();
     $('picksCount').textContent = picks.length + ' of 10';
     $('balance').textContent = fmt(balance) + ' birr';
@@ -306,7 +341,7 @@ input[type=number]{width:110px;font:inherit;font-size:15px;padding:8px;border-ra
     });
   });
 
-  // Place bet: the selected numbers leave the board and are kept on the ticket
+  // Place bet: the selected numbers leave the board and are kept as a card
   $('placeBet').addEventListener('click', function(){
     if (phase !== 'betting') return;
     if (!picks.length){ msg('Pick at least 1 number.'); return; }
@@ -314,7 +349,6 @@ input[type=number]{width:110px;font:inherit;font-size:15px;padding:8px;border-ra
     if (betAmount > balance){ msg('Balance too low for this bet.'); return; }
     balance = fmt(balance - betAmount);
     tickets.push({ picks: picks.slice(), type: betType, amount: betAmount });
-    lastTickets = [];
     picks = [];
     render();
   });
@@ -343,7 +377,6 @@ input[type=number]{width:110px;font:inherit;font-size:15px;padding:8px;border-ra
     $('stack').innerHTML = '';
     $('bigBall').textContent = '-';
     $('ballCount').textContent = '0/20';
-    $('result').textContent = '';
     $('drawStatus').textContent = 'Draw starts in...';
     showView('draw');
     render();
@@ -364,7 +397,6 @@ input[type=number]{width:110px;font:inherit;font-size:15px;padding:8px;border-ra
     drawn = [];
     $('stack').innerHTML = '';
     $('ballCount').textContent = '0/20';
-    $('result').textContent = '';
     $('drawStatus').textContent = 'Drawing...';
     var k = 0;
     var timer = setInterval(function(){
@@ -407,13 +439,7 @@ input[type=number]{width:110px;font:inherit;font-size:15px;padding:8px;border-ra
     phase = 'result';
     roundNo++;
     setStatus('CLOSED', true);
-    $('drawStatus').textContent = 'Round over';
-    $('result').innerHTML = tickets.length
-      ? tickets.map(function(t, idx){
-          return '#' + (idx + 1) + ' ' + t.type + ': ' + t.hits + ' of ' + t.picks.length + ' hit, ' +
-            (t.payout > 0 ? '+' + t.payout + ' birr' : 'no win');
-        }).join('<br>')
-      : 'No tickets this round.';
+    $('drawStatus').textContent = 'Round over · paid ' + paid + ' birr';
     $('lastLine').textContent = 'Game ' + gameId + ': ' + drawn.join(', ');
     history.unshift('Round ' + roundNo + ': ' + tickets.length + ' tickets, paid ' + paid + ' birr');
     if (history.length > 8) history.pop();
@@ -433,7 +459,6 @@ input[type=number]{width:110px;font:inherit;font-size:15px;padding:8px;border-ra
     $('stack').innerHTML = '';
     $('bigBall').textContent = '-';
     $('ballCount').textContent = '0/20';
-    $('result').textContent = '';
     $('drawStatus').textContent = '';
     setStatus('OPEN', false);
     $('countdown').textContent = lobbyLeft + 's';
