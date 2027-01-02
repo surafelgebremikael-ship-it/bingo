@@ -3,240 +3,428 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Keno test game</title>
+<title>Keno</title>
 <style>
-  :root { --bg:#f7f7f5; --card:#ffffff; --text:#1f1f1f; --muted:#6b6b6b; --border:#d9d9d4; --accent:#2f6fdb; --hit:#2e9e5b; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#1b1b1b; --card:#262626; --text:#f0f0f0; --muted:#a0a0a0; --border:#3a3a3a; --accent:#5b8fef; --hit:#3fbf76; }
-  }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui, sans-serif; }
-  .wrap { max-width:520px; margin:0 auto; padding:12px; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .stat { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:8px 12px; flex:1; min-width:100px; }
-  .stat .lbl { font-size:12px; color:var(--muted); }
-  .stat .val { font-size:20px; font-weight:600; }
-  .panel { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px; margin-top:12px; }
-  .panel h3 { margin:0 0 8px; font-size:14px; }
-  button { font:inherit; font-size:14px; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer; }
-  button:disabled { opacity:.5; cursor:default; }
-  button.active { border-color:var(--accent); color:var(--accent); }
-  .grid { display:grid; grid-template-columns:repeat(10,1fr); gap:4px; margin-top:10px; }
-  .num { padding:8px 0; font-size:13px; min-height:34px; border-radius:6px; border:1px solid var(--border); background:var(--card); color:var(--text); }
-  .num.picked { border-color:var(--accent); background:var(--accent); color:#fff; }
-  .num.hit { border-color:var(--hit); color:var(--hit); font-weight:600; }
-  .num.picked.hit { background:var(--hit); border-color:var(--hit); color:#fff; }
-  .msg { min-height:18px; font-size:13px; color:#c0392b; margin-top:8px; }
-  .line { font-size:13px; color:var(--muted); padding:4px 0; border-top:1px solid var(--border); }
+:root{--bg:#f7f7f5;--card:#fff;--text:#1f1f1f;--muted:#6b6b6b;--border:#d9d9d4;--accent:#2f6fdb;--gold:#e0b341;--gold-edge:#b8891f;--gold-text:#3a2a00;--hit:#2e9e5b;--blue:#1d4f91}
+@media (prefers-color-scheme: dark){:root{--bg:#1b1b1b;--card:#262626;--text:#f0f0f0;--muted:#a0a0a0;--border:#3a3a3a;--accent:#5b8fef;--gold:#d9a93a;--gold-edge:#a87d1c;--gold-text:#2a1d00;--hit:#3fbf76;--blue:#24599f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}
+.wrap{max-width:520px;margin:0 auto;padding:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 12px;flex:1;min-width:100px}
+.lbl{font-size:12px;color:var(--muted)}
+.val{font-size:20px;font-weight:600}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--hit);color:#fff}
+.badge.closed{background:#c0392b}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:12px}
+.panel h3{margin:0 0 8px;font-size:14px}
+button{font:inherit;font-size:14px;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button.active{border-color:var(--accent);color:var(--accent)}
+input[type=number]{width:110px;font:inherit;font-size:15px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text)}
+.msg{min-height:18px;font-size:13px;color:#c0392b;margin-top:8px}
+.top{display:flex;gap:12px;align-items:flex-start;margin-top:12px}
+.bigWrap{flex:0 0 120px;text-align:center}
+.bigBall{width:110px;height:110px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6d6,var(--gold) 60%,var(--gold-edge));color:var(--blue);font-size:48px;font-weight:800;display:flex;align-items:center;justify-content:center;border:3px solid var(--gold-edge);box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.bigBall.pop{animation:pop .7s ease-out}
+.bigCount{margin:8px auto 0;display:inline-block;background:var(--blue);color:#fff;border-radius:6px;padding:2px 10px;font-size:13px;font-weight:600}
+.stack{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-height:110px;align-content:flex-start}
+.ball{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6d6,var(--gold) 60%,var(--gold-edge));color:var(--gold-text);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px;border:1px solid var(--gold-edge);animation:pop .7s ease-out}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:12px}
+#drawGrid{pointer-events:none}
+.num{padding:8px 0;font-size:13px;min-height:34px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--text);transition:background .6s,border-color .6s}
+.num.mine{background:var(--accent);border-color:var(--accent);color:#fff}
+.num.drawn{background:var(--gold);border-color:var(--gold-edge);color:var(--gold-text);font-weight:700}
+.num.latest{animation:blink .5s ease-in-out 4}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+@keyframes pop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+.chip{display:inline-block;min-width:34px;text-align:center;padding:4px 6px;margin:2px;border-radius:6px;border:1px solid var(--border);font-size:13px}
+.line{font-size:13px;color:var(--muted);padding:6px 0;border-top:1px solid var(--border)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="row">
-    <div class="stat"><div class="lbl">Balance</div><div class="val" id="balance">1000 birr</div></div>
-    <div class="stat"><div class="lbl">Picks</div><div class="val" id="picksCount">0 of 10</div></div>
-    <div class="stat"><div class="lbl">Next draw in</div><div class="val" id="countdown">120s</div></div>
-  </div>
 
-  <div class="msg" id="msg" aria-live="polite"></div>
-  <div class="grid" id="grid"></div>
-
-  <div class="panel">
+  <!-- BETTING SCREEN -->
+  <div id="bettingView">
     <div class="row">
-      <span style="font-size:13px; color:var(--muted);">Bet</span>
-      <button id="betMinus" aria-label="Decrease bet">-</button>
-      <span id="betAmount" style="min-width:70px; text-align:center; font-weight:600;">20 birr</span>
-      <button id="betPlus" aria-label="Increase bet">+</button>
+      <div class="stat"><div class="lbl">Game</div><div class="val" id="gameId">2180250</div></div>
+      <div class="stat"><div class="lbl">Balance</div><div class="val" id="balance">1000 birr</div></div>
+      <div class="stat"><div class="lbl">Betting closes in</div><div class="val" id="countdown">120s</div></div>
     </div>
-    <div class="row" style="margin-top:10px;">
-      <button class="betType active" data-type="Normal">Normal</button>
-      <button class="betType" data-type="ALL IN">ALL IN</button>
-      <button class="betType" data-type="NO DRAW">NO DRAW</button>
+    <div class="row" style="margin-top:8px;justify-content:space-between">
+      <span class="badge" id="status">OPEN</span>
+      <span class="lbl">Picks: <span id="picksCount">0 of 10</span></span>
     </div>
-    <div class="row" style="margin-top:10px;">
-      <button id="placeBet" style="flex:1;">Place bet</button>
-      <button id="drawNow" style="flex:1;">Draw now (test)</button>
+    <div class="msg" id="msg" aria-live="polite"></div>
+
+    <div class="grid" id="pickGrid"></div>
+
+    <div class="panel">
+      <div class="row">
+        <span style="font-size:13px;color:var(--muted)">Bet</span>
+        <button id="betMinus">-</button>
+        <input id="betInput" type="number" min="1" step="1" value="20">
+        <button id="betPlus">+</button>
+        <span class="lbl">birr</span>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="betType active" data-type="Normal">Normal</button>
+        <button class="betType" data-type="ALL IN">ALL IN</button>
+        <button class="betType" data-type="NO DRAW">NO DRAW</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="placeBet" style="flex:1">Place bet</button>
+      </div>
+      <div style="margin-top:10px">
+        <div class="lbl" style="margin-bottom:4px">Possible winnings</div>
+        <div id="payout" style="font-size:13px"></div>
+      </div>
     </div>
+
+    <div class="panel">
+      <h3>Your tickets this round</h3>
+      <div id="myNumbers" style="font-size:13px"></div>
+    </div>
+
+    <div class="panel"><h3>Last game</h3><div id="lastLine" style="font-size:13px;color:var(--muted)">No game yet.</div></div>
+    <div class="panel"><h3>Round history</h3><div id="history" style="font-size:13px;color:var(--muted)">No rounds yet.</div></div>
+    <div class="panel"><button id="testDraw" style="width:100%">Test draw (remove later)</button></div>
   </div>
 
-  <div class="panel"><h3>Tickets this round</h3><div id="tickets">No tickets yet.</div></div>
-  <div class="panel">
-    <h3>Last draw</h3>
-    <div id="lastDraw">No draw yet.</div>
-    <div id="lastResult" style="margin-top:6px; font-size:14px;"></div>
+  <!-- DRAW SCREEN (opens after betting closes) -->
+  <div id="drawView" style="display:none">
+    <div class="row" style="justify-content:space-between">
+      <span class="badge closed">BETS CLOSED</span>
+      <span class="lbl" id="gameIdDraw">Game 2180250</span>
+    </div>
+    <div class="top">
+      <div class="bigWrap">
+        <div class="bigBall" id="bigBall">-</div>
+        <div class="bigCount" id="ballCount">0/20</div>
+      </div>
+      <div class="stack" id="stack"></div>
+    </div>
+    <div class="lbl" id="drawStatus" style="margin-top:6px"></div>
+
+    <div class="grid" id="drawGrid"></div>
+
+    <div id="result" style="margin-top:8px;font-size:14px"></div>
   </div>
-  <div class="panel"><h3>Round history</h3><div id="history">No rounds yet.</div></div>
+
 </div>
 
 <script>
 (function(){
-  var balance = 1000, betAmount = 20, betType = 'Normal';
-  var picks = [], tickets = [], lastDrawSet = [], history = [];
-  var roundNo = 0, timeLeft = 120;
-
+  var BET_SECONDS = 120;
+  var DRAW_EVERY_MS = 2000;
   var NORMAL = {
-    1:{1:3.8},
-    2:{2:15},
-    3:{2:3,3:50},
-    4:{2:1,3:8,4:100},
-    5:{2:1,3:3,4:15,5:300},
-    6:{3:1,4:10,5:70,6:1800},
-    7:{3:1,4:6,5:12,6:170,7:2150},
-    8:{4:4,5:8,6:68,7:600,8:3000},
+    1:{1:3.8}, 2:{2:15}, 3:{2:3,3:50}, 4:{2:1,3:8,4:100},
+    5:{2:1,3:3,4:15,5:300}, 6:{3:1,4:10,5:70,6:1800},
+    7:{3:1,4:6,5:12,6:170,7:2150}, 8:{4:4,5:8,6:68,7:600,8:3000},
     9:{4:3,5:6,6:18,7:120,8:1800,9:4200},
     10:{4:2,5:4,6:12,7:40,8:400,9:2500,10:5000}
   };
-  var ALLIN = {1:3,2:10,3:50,4:200,5:375,6:1500,7:3750,8:12500,9:18750,10:25000};
+  var ALLIN  = {1:3,2:10,3:50,4:200,5:375,6:1500,7:3750,8:12500,9:18750,10:25000};
   var NODRAW = {1:1.2,2:1.7,3:2.2,4:3,5:4,6:5.5,7:7.5,8:10,9:12,10:15};
+
+  var balance = 1000, betAmount = 20, betType = 'Normal';
+  var phase = 'betting';            // betting | closing | drawing | result
+  var lobbyLeft = BET_SECONDS, roundNo = 0, gameId = 2180250;
+  var picks = [], tickets = [], drawn = [], history = [];
 
   function $(id){ return document.getElementById(id); }
   function fmt(n){ return Math.round(n*100)/100; }
-
-  function showMsg(t){
+  function sortNums(a){ return a.slice().sort(function(x, y){ return x - y; }); }
+  function setOf(arr){ var s = {}; arr.forEach(function(x){ s[x] = true; }); return s; }
+  function msg(t){
     $('msg').textContent = t;
-    setTimeout(function(){ if($('msg').textContent === t) $('msg').textContent = ''; }, 3000);
+    setTimeout(function(){ if ($('msg').textContent === t) $('msg').textContent = ''; }, 2500);
+  }
+  function setStatus(text, closed){
+    var el = $('status');
+    el.textContent = text;
+    el.classList.toggle('closed', !!closed);
+  }
+  function showView(name){
+    $('bettingView').style.display = name === 'betting' ? 'block' : 'none';
+    $('drawView').style.display = name === 'draw' ? 'block' : 'none';
+  }
+  function showBig(text){
+    var big = $('bigBall');
+    big.textContent = text;
+    big.classList.remove('pop');
+    void big.offsetWidth;
+    big.classList.add('pop');
   }
 
-  var grid = $('grid');
-  for (var i = 1; i <= 80; i++) {
-    var b = document.createElement('button');
-    b.className = 'num';
-    b.textContent = i;
-    b.dataset.num = i;
-    b.addEventListener('click', function(){ toggleNum(Number(this.dataset.num)); });
-    grid.appendChild(b);
+  // ---- the two 80-number boards ----
+  function buildGrid(id, handler){
+    var g = $(id);
+    for (var i = 1; i <= 80; i++){
+      var b = document.createElement('button');
+      b.className = 'num';
+      b.textContent = i;
+      b.dataset.num = i;
+      if (handler) b.addEventListener('click', handler);
+      g.appendChild(b);
+    }
   }
+  buildGrid('pickGrid', function(){ toggle(Number(this.dataset.num)); });
+  buildGrid('drawGrid', null);
 
-  function toggleNum(n){
+  function toggle(n){
+    if (phase !== 'betting'){ msg('Betting is closed for this round.'); return; }
     var idx = picks.indexOf(n);
-    if (idx >= 0) {
-      picks.splice(idx, 1);
-    } else {
-      if (picks.length >= 10) { showMsg('You can pick at most 10 numbers.'); return; }
+    if (idx >= 0){ picks.splice(idx, 1); }
+    else {
+      if (picks.length >= 10){ msg('You can pick at most 10 numbers.'); return; }
       picks.push(n);
     }
-    redraw();
+    render();
   }
 
-  function redraw(){
-    var cells = grid.children;
-    for (var i = 0; i < cells.length; i++) {
-      var n = Number(cells[i].dataset.num);
-      cells[i].className = 'num' +
-        (picks.indexOf(n) >= 0 ? ' picked' : '') +
-        (lastDrawSet.indexOf(n) >= 0 ? ' hit' : '');
+  function renderPickGrid(){
+    var sel = setOf(picks);
+    var cells = $('pickGrid').children;
+    for (var c = 0; c < cells.length; c++){
+      var n = Number(cells[c].dataset.num);
+      cells[c].className = 'num' + (sel[n] ? ' mine' : '');
     }
+  }
+
+  // draw board: every drawn number is gold, no colour for the player's numbers
+  function renderDrawGrid(){
+    var drawnSet = setOf(drawn);
+    var latest = drawn.length ? drawn[drawn.length - 1] : -1;
+    var cells = $('drawGrid').children;
+    for (var c = 0; c < cells.length; c++){
+      var n = Number(cells[c].dataset.num);
+      var cls = 'num';
+      if (drawnSet[n]) cls += ' drawn';
+      if (n === latest) cls += ' latest';
+      cells[c].className = cls;
+    }
+  }
+
+  function renderTickets(){
+    if (!tickets.length){
+      $('myNumbers').innerHTML = '<span style="color:var(--muted)">None yet</span>';
+      return;
+    }
+    $('myNumbers').innerHTML = tickets.map(function(t, idx){
+      var nums = sortNums(t.picks).map(function(p){ return '<span class="chip">' + p + '</span>'; }).join(' ');
+      return '<div class="line">#' + (idx + 1) + ' ' + t.type + ' ' + t.amount + ' birr: ' + nums + '</div>';
+    }).join('');
+  }
+
+  // possible winnings for the current picks, bet amount and bet type
+  function renderPayout(){
+    var n = picks.length;
+    if (!n || betAmount <= 0){
+      $('payout').innerHTML = '<span style="color:var(--muted)">Pick numbers to see winnings</span>';
+      return;
+    }
+    var rows = [];
+    if (betType === 'Normal'){
+      var table = NORMAL[n] || {};
+      Object.keys(table).map(Number).sort(function(a, b){ return a - b; }).forEach(function(h){
+        rows.push(h + (h === 1 ? ' hit' : ' hits') + ': ' + fmt(betAmount * table[h]) + ' birr');
+      });
+    } else if (betType === 'ALL IN'){
+      rows.push('All ' + n + ' hit: ' + fmt(betAmount * ALLIN[n]) + ' birr');
+    } else {
+      rows.push('None hit: ' + fmt(betAmount * NODRAW[n]) + ' birr');
+    }
+    $('payout').innerHTML = rows.map(function(r){ return '<div class="line">' + r + '</div>'; }).join('');
+  }
+
+  function render(){
+    renderPickGrid();
+    renderDrawGrid();
+    renderTickets();
+    renderPayout();
     $('picksCount').textContent = picks.length + ' of 10';
-    updateControls();
-  }
-
-  function updateControls(){
     $('balance').textContent = fmt(balance) + ' birr';
-    $('placeBet').disabled = picks.length === 0 || balance < betAmount;
+    $('gameId').textContent = gameId;
+    $('gameIdDraw').textContent = 'Game ' + gameId;
+    $('placeBet').disabled = phase !== 'betting' || picks.length === 0 || betAmount <= 0 || betAmount > balance;
   }
 
+  // ---- bet controls ----
   $('betMinus').addEventListener('click', function(){
-    betAmount = Math.max(5, betAmount - 5);
-    $('betAmount').textContent = betAmount + ' birr';
-    updateControls();
+    if (phase !== 'betting') return;
+    betAmount = Math.max(10, betAmount - 10);
+    $('betInput').value = betAmount;
+    render();
   });
   $('betPlus').addEventListener('click', function(){
-    betAmount = betAmount + 5;
-    $('betAmount').textContent = betAmount + ' birr';
-    updateControls();
+    if (phase !== 'betting') return;
+    betAmount = betAmount + 10;
+    $('betInput').value = betAmount;
+    render();
+  });
+  $('betInput').addEventListener('input', function(){
+    var v = Math.floor(Number(this.value));
+    betAmount = v > 0 ? v : 0;
+    render();
   });
 
   var typeBtns = document.querySelectorAll('.betType');
   typeBtns.forEach(function(btn){
     btn.addEventListener('click', function(){
+      if (phase !== 'betting') return;
       betType = btn.dataset.type;
       typeBtns.forEach(function(x){ x.classList.toggle('active', x === btn); });
+      render();
     });
   });
 
+  // Place bet: the selected numbers leave the board and are kept in the ticket
   $('placeBet').addEventListener('click', function(){
-    if (picks.length === 0) { showMsg('Pick at least 1 number first.'); return; }
-    if (balance < betAmount) { showMsg('Balance too low for this bet.'); return; }
+    if (phase !== 'betting') return;
+    if (!picks.length){ msg('Pick at least 1 number.'); return; }
+    if (betAmount <= 0){ msg('Enter a bet amount.'); return; }
+    if (betAmount > balance){ msg('Balance too low for this bet.'); return; }
     balance = fmt(balance - betAmount);
     tickets.push({ picks: picks.slice(), type: betType, amount: betAmount });
     picks = [];
-    renderTickets();
-    redraw();
+    render();
   });
 
-  function renderTickets(){
-    if (tickets.length === 0) { $('tickets').textContent = 'No tickets yet.'; return; }
-    $('tickets').innerHTML = tickets.map(function(t, idx){
-      var sorted = t.picks.slice().sort(function(a, b){ return a - b; });
-      return '<div class="line">#' + (idx + 1) + ' ' + t.type + ' - picks [' + sorted.join(', ') + '] - ' + t.amount + ' birr</div>';
-    }).join('');
-  }
-
-  function drawTwentyNumbers(){
+  // TEMPORARY: replace this with the 20 numbers sent by the bot.
+  // Real money must use draws made on the server, otherwise players can change the result.
+  function getDraw(){
     var pool = [];
     for (var i = 1; i <= 80; i++) pool.push(i);
-    var result = [], buf = new Uint32Array(1);
-    for (var k = 0; k < 20; k++) {
+    var out = [], buf = new Uint32Array(1);
+    for (var k = 0; k < 20; k++){
       crypto.getRandomValues(buf);
-      var idx = buf[0] % pool.length;
-      result.push(pool[idx]);
-      pool.splice(idx, 1);
+      var j = buf[0] % pool.length;
+      out.push(pool[j]);
+      pool.splice(j, 1);
     }
-    return result;
+    return out;
   }
 
-  function settle(){
-    roundNo++;
-    var drawn = drawTwentyNumbers();
-    lastDrawSet = drawn;
+  // ---- phases ----
+  function startCountdownToDraw(){
+    phase = 'closing';
+    picks = [];
+    drawn = [];
+    setStatus('CLOSED', true);
+    $('stack').innerHTML = '';
+    $('ballCount').textContent = '0/20';
+    $('result').textContent = '';
+    $('drawStatus').textContent = 'Draw starts in...';
+    showView('draw');
+    render();
 
-    var paidTotal = 0, lines = [];
+    var n = 3;
+    showBig(n);
+    var t = setInterval(function(){
+      n--;
+      if (n > 0){ showBig(n); return; }
+      clearInterval(t);
+      startDraw(getDraw());
+    }, 1000);
+  }
+
+  function startDraw(numbers){
+    phase = 'drawing';
+    drawn = [];
+    $('stack').innerHTML = '';
+    $('ballCount').textContent = '0/20';
+    $('result').textContent = '';
+    $('drawStatus').textContent = 'Drawing...';
+    var k = 0;
+    var timer = setInterval(function(){
+      if (k >= numbers.length){
+        clearInterval(timer);
+        finish();
+        return;
+      }
+      var n = numbers[k++];
+      drawn.push(n);
+
+      showBig(n);
+      $('ballCount').textContent = drawn.length + '/20';
+
+      var ball = document.createElement('div');
+      ball.className = 'ball';
+      ball.textContent = n;
+      $('stack').insertBefore(ball, $('stack').firstChild);
+
+      $('drawStatus').textContent = drawn.length + ' of 20 drawn';
+      render();
+    }, DRAW_EVERY_MS);
+  }
+
+  function finish(){
+    var drawnSet = setOf(drawn);
+    var lines = [], paid = 0;
     tickets.forEach(function(t, idx){
       var n = t.picks.length;
-      var hits = t.picks.filter(function(p){ return drawn.indexOf(p) >= 0; }).length;
+      var hits = t.picks.filter(function(p){ return drawnSet[p]; }).length;
       var mult = 0;
-      if (t.type === 'Normal') {
-        mult = (NORMAL[n] && NORMAL[n][hits]) || 0;
-      } else if (t.type === 'ALL IN') {
-        mult = hits === n ? ALLIN[n] : 0;
-      } else if (t.type === 'NO DRAW') {
-        mult = hits === 0 ? NODRAW[n] : 0;
-      }
+      if (t.type === 'Normal') mult = (NORMAL[n] && NORMAL[n][hits]) || 0;
+      else if (t.type === 'ALL IN') mult = hits === n ? ALLIN[n] : 0;
+      else mult = hits === 0 ? NODRAW[n] : 0;
       var payout = fmt(t.amount * mult);
       balance = fmt(balance + payout);
-      paidTotal = fmt(paidTotal + payout);
-      lines.push('#' + (idx + 1) + ' ' + t.type + ', ' + n + ' picks, ' + hits + ' hits: ' +
-        (payout > 0 ? '+' + payout + ' birr' : 'no win'));
+      paid = fmt(paid + payout);
+      lines.push('#' + (idx + 1) + ' ' + t.type + ': ' + hits + ' of ' + n + ' hit, ' (payout > 0 ? '+' + payout + ' birr' : 'no win'));
     });
-
-    var sorted = drawn.slice().sort(function(a, b){ return a - b; });
-    $('lastDraw').textContent = sorted.join(', ');
-    $('lastResult').innerHTML = lines.length ? lines.join('<br>') : 'No tickets were placed this round.';
-
-    history.unshift({ round: roundNo, count: tickets.length, paid: paidTotal });
+    phase = 'result';
+    roundNo++;
+    setStatus('CLOSED', true);
+    $('drawStatus').textContent = 'Round over';
+    $('result').innerHTML = lines.length ? lines.join('<br>') : 'No tickets this round.';
+    $('lastLine').textContent = 'Game ' + gameId + ': ' + drawn.join(', ');
+    history.unshift('Round ' + roundNo + ': ' + tickets.length + ' tickets, paid ' + fmt(paid) + ' birr');
     if (history.length > 8) history.pop();
-    $('history').innerHTML = history.map(function(h){
-      return '<div class="line">Round ' + h.round + ': ' + h.count + ' tickets, paid out ' + h.paid + ' birr</div>';
-    }).join('');
-
-    tickets = [];
-    renderTickets();
-    redraw();
-
-    timeLeft = 120;
-    $('countdown').textContent = timeLeft + 's';
+    $('history').innerHTML = history.map(function(h){ return '<div class="line">' + h + '</div>'; }).join('');
+    render();
+    setTimeout(newRound, 8000);
   }
 
-  $('drawNow').addEventListener('click', function(){ settle(); });
+  function newRound(){
+    gameId++;
+    phase = 'betting';
+    lobbyLeft = BET_SECONDS;
+    picks = [];
+    tickets = [];
+    drawn = [];
+    $('stack').innerHTML = '';
+    $('bigBall').textContent = '-';
+    $('ballCount').textContent = '0/20';
+    $('result').textContent = '';
+    $('drawStatus').textContent = '';
+    setStatus('OPEN', false);
+    $('countdown').textContent = lobbyLeft + 's';
+    showView('betting');
+    render();
+  }
+
+  $('testDraw').addEventListener('click', function(){
+    if (phase === 'betting') startCountdownToDraw();
+  });
 
   setInterval(function(){
-    timeLeft--;
-    if (timeLeft <= 0) { settle(); }
-    else { $('countdown').textContent = timeLeft + 's'; }
+    if (phase !== 'betting') return;
+    lobbyLeft--;
+    if (lobbyLeft <= 0){
+      lobbyLeft = 0;
+      $('countdown').textContent = '0s';
+      startCountdownToDraw();
+    } else {
+      $('countdown').textContent = lobbyLeft + 's';
+    }
   }, 1000);
 
-  renderTickets();
-  redraw();
-  $('betAmount').textContent = betAmount + ' birr';
+  $('betInput').value = betAmount;
+  showView('betting');
+  render();
 })();
 </script>
 </body>
